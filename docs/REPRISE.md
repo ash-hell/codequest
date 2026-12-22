@@ -26,7 +26,7 @@ développeur payant, pas de Mac, pas de service payant).
   règles Apple HIG (police système, cibles ≥ 44 pt, contrastes, icônes Ionicons). Onglet **Settings** :
   thème Système / Clair / Sombre et **couleur d'accent** (9 couleurs système Apple) utilisée par tous les
   boutons ; la couleur propre à chaque cours ne sert plus qu'à son icône.
-- **Chaque exercice de code** (2 par leçon, 138 au total) est précédé d'une fiche `concept` qui explique la
+- **Chaque exercice de code** (240 au total, 130 leçons) est précédé d'une fiche `concept` qui explique la
   syntaxe utilisée. L'éditeur a une **autocomplétion** façon IDE (`src/lib/completion.ts` : snippets de
   boucles/fonctions par langage, méthodes après un `.`, noms déjà présents dans le code) et une barre de
   symboles difficiles à taper.

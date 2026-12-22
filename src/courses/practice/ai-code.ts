@@ -390,4 +390,269 @@ function isAllowed(command) {
       },
     ],
   },
+  'ai-3-1': {
+    source: { title: "Anthropic's tutorial – Being clear and direct, assigning roles", url: TUTORIAL },
+    practice: [
+      {
+        type: 'code', lang: 'js',
+        prompt: `Write \`reviewRequest(code)\` that returns a Messages API body:
+
+- \`model\`: \`"claude-sonnet-5-5"\`, \`max_tokens\`: \`800\`;
+- \`system\`: the role \`"You are a senior JavaScript reviewer. Point out bugs first, then style."\`;
+- one user message: \`"Review this code:\\n"\` followed by the code.`,
+        starter: `function reviewRequest(code) {
+  return {
+    model: "claude-sonnet-5-5",
+    messages: [{ role: "system", content: "You are a reviewer." }, { role: "user", content: code }],
+  };
+}`,
+        tests: `const b = reviewRequest("let x = 1");
+expect(b.max_tokens, 800, "max_tokens");
+expect(b.system, "You are a senior JavaScript reviewer. Point out bugs first, then style.", "role in the system prompt");
+expect(b.messages, [{ role: "user", content: "Review this code:\\nlet x = 1" }], "a single user message");`,
+        concept: { title: 'system is a top-level field', text: 'In the Messages API, the system prompt is **not** a message: it is a separate `system` field. `messages` only contains `user` and `assistant` turns.', code: '{\n  model: "claude-sonnet-5-5",\n  max_tokens: 300,\n  system: "You are a travel agent.",\n  messages: [{ role: "user", content: "3 days in Kyoto?" }],\n}' },
+        hint: 'return { model: "claude-sonnet-5-5", max_tokens: 800, system: "You are a senior …", messages: [{ role: "user", content: "Review this code:\\n" + code }] };',
+        solution: `function reviewRequest(code) {
+  return {
+    model: "claude-sonnet-5-5",
+    max_tokens: 800,
+    system: "You are a senior JavaScript reviewer. Point out bugs first, then style.",
+    messages: [{ role: "user", content: "Review this code:\\n" + code }],
+  };
+}`,
+        explanation: 'The role sets what the review focuses on; the user message carries the data.',
+      },
+      {
+        type: 'code', lang: 'js',
+        prompt: `The model has no memory: a chat app resends the whole conversation each time. Write \`nextMessages(history, question)\`: a **new** array with the history followed by \`{ role: "user", content: question }\`.
+
+If the history is not empty and its last turn is not from the \`assistant\`, throw an \`Error\` (two user turns in a row are not allowed).`,
+        starter: `function nextMessages(history, question) {
+  history.push({ role: "user", content: question });
+  return history;
+}`,
+        tests: `const history = [{ role: "user", content: "Hi" }, { role: "assistant", content: "Hello!" }];
+const next = nextMessages(history, "What is a closure?");
+expect(next.length, 3, "three turns");
+expect(next[2], { role: "user", content: "What is a closure?" }, "the question is last");
+expect(history.length, 2, "the history itself is unchanged");
+expect(nextMessages([], "First question").length, 1, "an empty history works");
+let threw = false;
+try { nextMessages([{ role: "user", content: "Hi" }], "Again"); } catch (e) { threw = true; }
+check(threw, "two user turns in a row are refused");`,
+        concept: { title: 'Alternating turns', text: 'Messages alternate `user` / `assistant`. Build a new array with spread (`[...history, message]`) so the stored conversation is only updated once the call succeeds.', code: 'const last = history.at(-1);\nif (last && last.role !== "assistant") throw new Error("…");\nreturn [...history, { role: "user", content: text }];' },
+        hint: 'const last = history.at(-1); if (last && last.role !== "assistant") throw new Error("Expected an assistant turn"); return [...history, { role: "user", content: question }];',
+        solution: `function nextMessages(history, question) {
+  const last = history.at(-1);
+  if (last && last.role !== "assistant") throw new Error("Expected an assistant turn last");
+  return [...history, { role: "user", content: question }];
+}`,
+        explanation: 'Long conversations cost more at every call: apps summarize or trim old turns.',
+      },
+    ],
+  },
+  'ai-3-2': {
+    source: { title: "Anthropic's tutorial – Formatting output and speaking for Claude", url: TUTORIAL },
+    practice: [
+      {
+        type: 'code', lang: 'js',
+        prompt: `Write:
+
+- \`extractTag(text, tag)\`: the trimmed content of the **first** \`<tag>…</tag>\` in \`text\`, or \`null\`;
+- \`allTags(text, tag)\`: an array with the trimmed content of **every** \`<tag>…</tag>\`.`,
+        starter: `function extractTag(text, tag) {
+  return text;
+}
+
+function allTags(text, tag) {
+  return [];
+}`,
+        tests: `const reply = "Sure! <names>\\n  Kumo Bakery \\n</names> and also <names>Mochi & Co</names>";
+expect(extractTag(reply, "names"), "Kumo Bakery", "first tag, trimmed");
+expect(extractTag("no tags here", "names"), null, "missing tag");
+expect(allTags(reply, "names"), ["Kumo Bakery", "Mochi & Co"], "every tag");
+expect(allTags("nothing", "x"), [], "none");`,
+        concept: { title: 'Reading between tags', text: '`text.indexOf("<names>")` finds the opening tag (−1 if absent); search the closing tag after it, then `slice` between the two. A loop, or a regular expression with the `g` flag (`/<names>([\\s\\S]*?)<\\/names>/g` and `matchAll`), gets them all.', code: 'const start = text.indexOf("<a>");\nconst end = text.indexOf("</a>", start);\nconst inside = text.slice(start + 3, end);' },
+        hint: 'Use allTags for both: const re = new RegExp(`<${tag}>([\\\\s\\\\S]*?)</${tag}>`, "g"); return [...text.matchAll(re)].map((m) => m[1].trim()); extractTag returns allTags(text, tag)[0] ?? null.',
+        solution: `function allTags(text, tag) {
+  const results = [];
+  let from = 0;
+  while (true) {
+    const start = text.indexOf("<" + tag + ">", from);
+    if (start === -1) break;
+    const end = text.indexOf("</" + tag + ">", start);
+    if (end === -1) break;
+    results.push(text.slice(start + tag.length + 2, end).trim());
+    from = end + tag.length + 3;
+  }
+  return results;
+}
+
+function extractTag(text, tag) {
+  return allTags(text, tag)[0] ?? null;
+}`,
+        explanation: 'Tags make the answer robust: whatever the model writes around them, your code finds its part.',
+      },
+      {
+        type: 'code', lang: 'js',
+        prompt: `Force a JSON answer with a **prefill**. Write:
+
+- \`jsonRequest(question)\`: a body (\`claude-sonnet-5-5\`, \`max_tokens\` 300) whose messages are the user question, then an \`assistant\` turn containing just \`"{"\`;
+- \`parseReply(replyText)\`: the parsed object, remembering that the reply does **not** include the prefilled \`{\`.`,
+        starter: `function jsonRequest(question) {
+  return { model: "claude-sonnet-5-5", max_tokens: 300, messages: [{ role: "user", content: question }] };
+}
+
+function parseReply(replyText) {
+  return JSON.parse(replyText);
+}`,
+        tests: `const b = jsonRequest("Capital of Japan as JSON with a capital field");
+expect(b.messages.length, 2, "two messages");
+expect(b.messages[1], { role: "assistant", content: "{" }, "the prefill is the last turn");
+expect(parseReply('"capital": "Tokyo"}'), { capital: "Tokyo" }, "the prefill is added back before parsing");`,
+        concept: { title: 'Prefill', text: 'A last message with `role: "assistant"` is the start of the answer: the model continues it. The returned text starts **after** the prefill, so glue them back together before using the result.', code: 'messages: [\n  { role: "user", content: "List 3 fruits as a JSON array." },\n  { role: "assistant", content: "[" },\n]\n// reply: \'"apple", "kiwi", "fig"]\'' },
+        hint: 'Add { role: "assistant", content: "{" } to messages; parseReply returns JSON.parse("{" + replyText).',
+        solution: `const PREFILL = "{";
+
+function jsonRequest(question) {
+  return {
+    model: "claude-sonnet-5-5",
+    max_tokens: 300,
+    messages: [
+      { role: "user", content: question },
+      { role: "assistant", content: PREFILL },
+    ],
+  };
+}
+
+function parseReply(replyText) {
+  return JSON.parse(PREFILL + replyText);
+}`,
+        explanation: 'Keeping the prefill in one constant guarantees the request and the parser stay in sync.',
+      },
+    ],
+  },
+  'ai-3-3': {
+    source: { title: "Anthropic's tutorial – Precognition (thinking step by step)", url: TUTORIAL },
+    practice: [
+      {
+        type: 'code', lang: 'js',
+        prompt: `Write \`classifyPrompt(review)\` that builds a prompt asking the model to:
+
+1. put the review inside \`<review>\` tags;
+2. list the positive and negative points in \`<thinking>\` tags **first**;
+3. then give \`positive\` or \`negative\` in \`<answer>\` tags.
+
+The tests check that each element is present, and that the thinking instruction comes **before** the answer instruction.`,
+        starter: `function classifyPrompt(review) {
+  return "Is this review positive or negative? " + review;
+}`,
+        tests: `const p = classifyPrompt("The plot drags, but the acting is superb.");
+check(p.includes("<review>The plot drags, but the acting is superb.</review>"), "the review is wrapped in <review> tags");
+check(p.includes("<thinking>") && p.includes("<answer>"), "both tags are requested");
+check(p.indexOf("<thinking>") < p.indexOf("<answer>"), "thinking is requested before the answer");
+check(/positive/.test(p) && /negative/.test(p), "the two possible answers are named");`,
+        concept: { title: 'Reasoning before answering', text: 'The model writes from left to right: reasoning only helps if it comes **before** the answer. Name the tags you want, in the order you want them.', code: 'const prompt = `<data>${data}</data>\nFirst, analyze the data in <thinking> tags.\nThen write your conclusion in <answer> tags.`;' },
+        hint: 'Use a template literal: `Here is a movie review:\\n<review>${review}</review>\\nFirst, in <thinking> tags, … Then, in <answer> tags, write "positive" or "negative".`',
+        solution: `function classifyPrompt(review) {
+  return \`Here is a movie review:
+<review>\${review}</review>
+First, in <thinking> tags, list its positive points and its negative points.
+Then, in <answer> tags, write only "positive" or "negative".\`;
+}`,
+        explanation: 'The review is mixed on purpose: those are the cases where thinking first changes the answer.',
+      },
+      {
+        type: 'code', lang: 'js',
+        prompt: `Write \`finalAnswer(reply)\`: the trimmed content of the **last** \`<answer>…</answer>\` block of a reply, or \`null\` if there is none. The thinking is ignored.`,
+        starter: `function finalAnswer(reply) {
+  return reply;
+}`,
+        tests: `const reply = "<thinking>Pros: acting. Cons: pacing. I could say <answer>maybe</answer>…</thinking>\\n<answer> positive </answer>";
+expect(finalAnswer(reply), "positive", "the last answer block");
+expect(finalAnswer("<thinking>hmm</thinking>"), null, "no answer");`,
+        concept: { title: 'lastIndexOf', text: '`text.lastIndexOf("<answer>")` finds the last opening tag. Then look for the closing tag after it and slice between them.', code: 'const i = s.lastIndexOf("<x>");\nconst j = s.indexOf("</x>", i);\nif (i !== -1 && j !== -1) return s.slice(i + 3, j);' },
+        hint: 'const start = reply.lastIndexOf("<answer>"); if (start === -1) return null; const end = reply.indexOf("</answer>", start); if (end === -1) return null; return reply.slice(start + 8, end).trim();',
+        solution: `function finalAnswer(reply) {
+  const start = reply.lastIndexOf("<answer>");
+  if (start === -1) return null;
+  const end = reply.indexOf("</answer>", start);
+  if (end === -1) return null;
+  return reply.slice(start + "<answer>".length, end).trim();
+}`,
+        explanation: 'Taking the last block protects against the model quoting the tag inside its reasoning.',
+      },
+    ],
+  },
+  'ai-3-4': {
+    source: { title: "Anthropic's tutorial – Complex prompts from scratch, prompt chaining", url: TUTORIAL },
+    practice: [
+      {
+        type: 'code', lang: 'js',
+        prompt: `Assemble a complex prompt. Write \`buildPrompt({ role, documents, rules, examples, question })\` returning one string with, **in this order**:
+
+1. the role;
+2. each document in \`<document>\` tags;
+3. the rules, one per line starting with \`- \`;
+4. each example in \`<example>\` tags;
+5. the question in \`<question>\` tags;
+6. finally: \`Answer in <answer> tags.\``,
+        starter: `function buildPrompt({ role, documents, rules, examples, question }) {
+  return question;
+}`,
+        tests: `const p = buildPrompt({
+  role: "You are a support agent for Acme.",
+  documents: ["Refunds are possible within 30 days.", "Shipping takes 3 days."],
+  rules: ["Answer only from the documents.", "If unsure, say you don't know."],
+  examples: ["Q: Can I return shoes? A: <answer>Yes, within 30 days.</answer>"],
+  question: "How long is shipping?",
+});
+const order = ["You are a support agent", "<document>Refunds", "<document>Shipping", "- Answer only", "- If unsure", "<example>", "<question>How long is shipping?</question>", "Answer in <answer> tags."];
+check(order.every((s) => p.includes(s)), "every part is present");
+check(order.every((s, i) => i === 0 || p.indexOf(order[i - 1]) < p.indexOf(s)), "parts are in the expected order");`,
+        concept: { title: 'Building strings from parts', text: 'Build an array of sections, then `join("\\n\\n")`. `map` turns each document or example into its tagged form; `join("\\n")` puts the rules one per line.', code: 'const parts = [\n  intro,\n  items.map((x) => `<item>${x}</item>`).join("\\n"),\n  rules.map((r) => "- " + r).join("\\n"),\n];\nreturn parts.join("\\n\\n");' },
+        hint: 'return [role, documents.map((d) => `<document>${d}</document>`).join("\\n"), rules.map((r) => "- " + r).join("\\n"), examples.map((e) => `<example>${e}</example>`).join("\\n"), `<question>${question}</question>`, "Answer in <answer> tags."].join("\\n\\n");',
+        solution: `function buildPrompt({ role, documents, rules, examples, question }) {
+  return [
+    role,
+    documents.map((d) => \`<document>\${d}</document>\`).join("\\n"),
+    rules.map((r) => "- " + r).join("\\n"),
+    examples.map((e) => \`<example>\${e}</example>\`).join("\\n"),
+    \`<question>\${question}</question>\`,
+    "Answer in <answer> tags.",
+  ].join("\\n\\n");
+}`,
+        explanation: 'Long documents go near the top and the question near the end: models handle long context best that way.',
+      },
+      {
+        type: 'code', lang: 'js',
+        prompt: `Chain three calls. Write \`async function summarize(ask, doc)\`, where \`ask(prompt)\` returns a promise of the model's text:
+
+1. ask for the relevant quotes of \`doc\` (the prompt must contain the document);
+2. ask for a summary **from those quotes only** (the prompt must contain the step 1 output);
+3. ask to check and correct the summary (the prompt must contain the step 2 output);
+
+and return the result of step 3.`,
+        starter: `async function summarize(ask, doc) {
+  return ask("Summarize: " + doc);
+}`,
+        tests: `const prompts = [];
+const ask = async (p) => { prompts.push(p); return "OUT" + prompts.length; };
+const result = await summarize(ask, "The DOC text");
+expect(prompts.length, 3, "three calls");
+check(prompts[0].includes("The DOC text"), "step 1 sees the document");
+check(prompts[1].includes("OUT1"), "step 2 uses the quotes from step 1");
+check(prompts[2].includes("OUT2"), "step 3 checks the summary from step 2");
+expect(result, "OUT3", "the checked summary is returned");`,
+        concept: { title: 'Awaiting each step', text: 'Each `await` waits for one call; its result goes into the next prompt. The steps run one after another because each depends on the previous one.', code: 'const facts = await ask("List the facts in:\\n" + text);\nconst tweet = await ask("Write a tweet from these facts:\\n" + facts);' },
+        hint: 'const quotes = await ask("Extract …\\n" + doc); const summary = await ask("Using only these quotes …\\n" + quotes); return ask("Check and correct …\\n" + summary);',
+        solution: `async function summarize(ask, doc) {
+  const quotes = await ask("Extract the quotes relevant to the main points, in <quote> tags:\\n<document>" + doc + "</document>");
+  const summary = await ask("Write a short summary using only these quotes:\\n" + quotes);
+  return ask("Check this summary for errors or claims not supported by the quotes, and return a corrected version:\\n" + summary + "\\n\\nQuotes:\\n" + quotes);
+}`,
+        explanation: 'Each step can be logged and tested on its own; when a result is wrong, you know which step to fix.',
+      },
+    ],
+  },
 } satisfies Practice;

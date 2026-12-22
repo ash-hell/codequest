@@ -136,6 +136,198 @@ Give the modified code and explain in 3 sentences at most.`,
       ],
     },
     {
+      id: 'ai-u3',
+      title: 'Prompt engineering',
+      lessons: [
+        {
+          id: 'ai-3-1',
+          title: 'Clear, direct, with a role',
+          steps: [
+            {
+              type: 'learn',
+              title: 'The structure of a request',
+              text: `A request to a chat model (here through the Messages API) contains:
+
+- \`model\` and \`max_tokens\` (the maximum length of the answer);
+- \`messages\`: the conversation, alternating \`user\` and \`assistant\` turns, always starting with \`user\`;
+- an optional \`system\` prompt: context and rules that apply to the whole conversation (who the model is, the tone, constraints).
+
+The model has no memory between calls: everything it should know must be in the request.`,
+              code: `{
+  model: "claude-sonnet-5-5",
+  max_tokens: 500,
+  system: "You answer in one short paragraph.",
+  messages: [{ role: "user", content: "Why is the sky blue?" }]
+}`,
+            },
+            {
+              type: 'learn',
+              title: 'Be clear and direct',
+              text: `Treat the model like a brilliant new colleague who knows **nothing** about your situation. Vague requests get generic answers.
+
+- say exactly what you want, and in what form: "Suggest three names for a bakery in Kyoto, one per line, without any introduction." rather than "bakery names?";
+- give the context: who the result is for, why, what it will be used for;
+- if you want the model to choose ("which one is the best?"), say that it **must** pick one;
+- the **golden rule**: show your prompt to a colleague; if they would be confused, the model will be too.`,
+            },
+            {
+              type: 'learn',
+              title: 'Give it a role',
+              text: `Telling the model **who it is** ("You are a senior security engineer reviewing a pull request") changes its tone, vocabulary and the aspects it pays attention to. A role is placed in the system prompt, or at the start of the user turn.
+
+A role also improves reasoning on specialized tasks: a math teacher checks steps, a lawyer looks for risks. Combine it with a clear description of the audience: "explain it to a 12-year-old" and "explain it to a cardiologist" give very different answers.`,
+              code: `system: "You are a patient math teacher. You check each step of the student's reasoning before giving the answer."`,
+            },
+            {
+              type: 'choice',
+              prompt: 'The model keeps adding "Sure! Here is…" before the answer. What is the simplest fix?',
+              options: ['Ask for it directly: "Answer with the result only, no preamble."', 'Lower max_tokens', 'Repeat the question twice'],
+              answer: 0,
+              explanation: 'Models follow explicit format instructions: say what you want, and what you do not.',
+            },
+            {
+              type: 'choice',
+              prompt: 'Where does a role that should apply to the whole conversation go?',
+              options: ['In the system prompt', 'In max_tokens', 'In the last assistant message'],
+              answer: 0,
+              explanation: 'The system prompt frames every turn of the conversation.',
+            },
+          ],
+        },
+        {
+          id: 'ai-3-2',
+          title: 'Formatting output and prefilling',
+          steps: [
+            {
+              type: 'learn',
+              title: 'Asking for a format',
+              text: `Code that consumes the answer needs a predictable shape. Ask for it explicitly:
+
+- XML tags: "Put the three names in <names> tags." Your code then extracts the content between the tags, and ignores anything around it;
+- JSON with a described schema: field names, types, an example;
+- lists, tables, a fixed number of items, a maximum length.
+
+Tags are also useful **in** the prompt, to separate instructions from data and to refer to pieces of it by name.`,
+            },
+            {
+              type: 'learn',
+              title: 'Speaking for the model: prefill',
+              text: `You can write the **beginning of the answer** yourself: add a last message with \`role: "assistant"\` and some text. The model continues from there.
+
+- prefill \`{\` to force JSON to start immediately;
+- prefill \`<names>\` to make sure the answer starts with the tag;
+- prefill a phrase to steer the style or the language.
+
+The prefilled text is **not** repeated in the reply: your code must add it back before parsing. Some newer models and modes (like extended thinking) do not allow prefill; then use precise instructions or structured outputs instead.`,
+              code: `messages: [
+  { role: "user", content: "Give the capital and population of Japan as JSON." },
+  { role: "assistant", content: "{" },
+]
+// the reply continues: "\\"capital\\": \\"Tokyo\\", ...}"`,
+            },
+            {
+              type: 'choice',
+              prompt: 'You prefilled "{" and the reply text is "\\"a\\": 1}". What must your code parse?',
+              options: ['"{" + reply text', 'The reply text alone', 'The user message'],
+              answer: 0,
+              explanation: 'The prefill is part of the answer but not of the returned text.',
+            },
+          ],
+        },
+        {
+          id: 'ai-3-3',
+          title: 'Thinking step by step',
+          steps: [
+            {
+              type: 'learn',
+              title: 'Let the model think first',
+              text: `A model produces its answer token by token: if it answers immediately, there is no room for reasoning. Asking it to **think before answering** improves results on problems with several steps (maths, logic, analysis, comparing options):
+
+- "Think step by step before answering";
+- better, give the steps: "First list the arguments for each option, then compare them, then decide";
+- best for code: ask for the reasoning in \`<thinking>\` tags and the final answer in \`<answer>\` tags, so your program can **discard** the reasoning and keep the answer.
+
+Thinking must be **written out** to help: "think silently" does nothing. Models with an **extended thinking** mode do this internally, with a token budget you set.`,
+              code: `Is this movie review positive or negative?
+First, in <thinking> tags, list the positive and the negative points.
+Then give your verdict in <answer> tags: "positive" or "negative".`,
+            },
+            {
+              type: 'learn',
+              title: 'Order matters',
+              text: `Models are sensitive to the **order** in which options and arguments appear: listing the arguments for the second option first can tip the verdict. When the decision matters, ask for both sides explicitly, or run the prompt with the options swapped and check that the answer is stable.`,
+            },
+            {
+              type: 'choice',
+              prompt: 'Why put reasoning in <thinking> tags and the result in <answer> tags?',
+              options: [
+                'The program can extract the answer and ignore the reasoning',
+                'Tags make the model faster',
+                'The reasoning is hidden from the model',
+              ],
+              answer: 0,
+              explanation: 'You get the benefit of the reasoning without showing it to users.',
+            },
+          ],
+        },
+        {
+          id: 'ai-3-4',
+          title: 'Complex prompts and chaining',
+          steps: [
+            {
+              type: 'learn',
+              title: 'Anatomy of a complex prompt',
+              text: `For a real application (a support assistant, a document analyzer), assemble the techniques in a reliable order:
+
+1. **task context**: the role and the overall goal;
+2. **tone** context;
+3. **background data** and documents, in XML tags;
+4. **detailed rules**, including what to do when the answer is unknown ("say you don't know"), which reduces **hallucinations**;
+5. **examples** of good answers, in \`<example>\` tags;
+6. the **conversation history** if any;
+7. the **immediate request**;
+8. "think step by step" if needed;
+9. the **output format**, possibly with a prefill.
+
+Not every prompt needs all of them: start simple, test on real cases, add what fixes the failures you observe.`,
+            },
+            {
+              type: 'learn',
+              title: 'Chaining prompts',
+              text: `One huge prompt doing everything is hard to debug. **Chaining** splits the work: each call does one subtask, and its output becomes the input of the next.
+
+- extract → transform → check: one call pulls the quotes from a document, a second writes the summary from those quotes only, a third reviews it;
+- each step can be tested, logged and improved on its own;
+- a **review step** ("Here is an answer: find its errors, then correct it") catches many mistakes.
+
+Agents generalize this: the model itself decides which step or tool comes next.`,
+              code: `const quotes = await ask("Extract the relevant quotes in <quote> tags:\\n" + doc);
+const summary = await ask("Using only these quotes, write a summary:\\n" + quotes);
+const checked = await ask("Check this summary against the quotes, fix any error:\\n" + summary + quotes);`,
+            },
+            {
+              type: 'choice',
+              prompt: 'Which instruction most reduces invented answers about a document?',
+              options: [
+                '"Answer only from the document; if the answer is not in it, say you don\'t know"',
+                '"Be creative"',
+                '"Answer as fast as possible"',
+              ],
+              answer: 0,
+              explanation: 'Giving the model an explicit way out is one of the most effective anti-hallucination techniques.',
+            },
+            {
+              type: 'choice',
+              prompt: 'What is the main advantage of chaining several prompts?',
+              options: ['Each step is simpler, testable and easier to fix', 'It always costs fewer tokens', 'It removes the need for instructions'],
+              answer: 0,
+              explanation: 'You trade a bit of latency for much better control.',
+            },
+          ],
+        },
+      ],
+    },
+    {
       id: 'ai-u2',
       title: 'Working with an assistant',
       lessons: [
