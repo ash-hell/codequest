@@ -287,7 +287,7 @@ expect(depsChanged([{}], [{}]), true, "a new object each render → run every ti
     ],
   },
   'react-2-3': {
-    source: { title: 'react.dev – Reacting to Input with State', url: LEARN + 'reacting-to-input-with-state' },
+    source: { title: 'react.dev – Responding to Events', url: LEARN + 'responding-to-events' },
     practice: [
       {
         type: 'code', lang: 'jsx',
@@ -350,5 +350,318 @@ expect(render(<Results items={items} query="go" />), "<p>No results</p>", "no ma
         explanation: 'Whatever can be computed from props or state should be computed during render, not stored in another state that could get out of sync.',
       },
     ],
+  },
+  'react-1-4': {
+    source: { title: 'react.dev – Conditional Rendering', url: LEARN + 'conditional-rendering' },
+    practice: [
+      {
+        type: 'code', lang: 'jsx',
+        prompt: `Write \`PackingItem({ name, isPacked })\`: a \`<li className="item">\` containing the name, followed by \` ✅\` **only** when \`isPacked\` is true. Use \`&&\`.${NOTE}`,
+        starter: `function PackingItem({ name, isPacked }) {
+  return <li className="item">{name}</li>;
+}
+`,
+        tests: `expect(render(<PackingItem name="Space suit" isPacked={true} />), '<li class="item">Space suit ✅</li>', "packed item");
+expect(render(<PackingItem name="Photo" isPacked={false} />), '<li class="item">Photo</li>', "unpacked item");`,
+        concept: { title: 'Conditional pieces of JSX', text: '`{cond && "✅"}` renders the right side when `cond` is true, and nothing when it is `false`. Text and expressions can sit next to each other inside a tag.', code: 'function Name({ name, isAdmin }) {\n  return <span>{name}{isAdmin && " (admin)"}</span>;\n}' },
+        hint: 'return <li className="item">{name}{isPacked && " ✅"}</li>;',
+        solution: `function PackingItem({ name, isPacked }) {
+  return <li className="item">{name}{isPacked && " ✅"}</li>;
+}`,
+        explanation: 'React renders nothing for false, null and undefined, which is what makes && handy.',
+      },
+      {
+        type: 'code', lang: 'jsx',
+        prompt: `Write \`Inbox({ count })\`: it renders \`<p>You have 3 new messages</p>\` (with the real count), and **nothing at all** when \`count\` is 0. Careful with the \`0 &&\` trap.${NOTE}`,
+        starter: `function Inbox({ count }) {
+  return count && <p>You have {count} new messages</p>;
+}
+`,
+        tests: `expect(render(<Inbox count={3} />), "<p>You have 3 new messages</p>", "3 messages");
+expect(render(<Inbox count={0} />), "", "0 messages: nothing rendered");`,
+        concept: { title: 'Returning nothing', text: 'A component can `return null` to render nothing. With `&&`, make the left side a real boolean (`count > 0`), or a 0 will be displayed.', code: 'function Warning({ show }) {\n  if (!show) return null;\n  return <p>Careful!</p>;\n}' },
+        hint: 'return count > 0 ? <p>You have {count} new messages</p> : null;',
+        solution: `function Inbox({ count }) {
+  if (count === 0) return null;
+  return <p>You have {count} new messages</p>;
+}`,
+        explanation: 'The starter rendered "0": && returns its left side when it is falsy, and React displays numbers.',
+      },
+    ],
+  },
+  'react-1-5': {
+    source: { title: 'react.dev – Keeping Components Pure', url: LEARN + 'keeping-components-pure' },
+    practice: [
+      {
+        type: 'code', lang: 'jsx',
+        prompt: `\`Cup\` is impure: it changes a variable outside itself, so rendering it twice gives different results. Make it pure by receiving \`guest\` as a prop, and write \`TeaSet\`, which renders three cups for guests 1, 2 and 3.${NOTE}`,
+        starter: `let guest = 0;
+
+function Cup() {
+  guest = guest + 1;
+  return <h2>Tea cup for guest #{guest}</h2>;
+}
+
+function TeaSet() {
+  return (
+    <>
+      <Cup />
+      <Cup />
+      <Cup />
+    </>
+  );
+}
+`,
+        tests: `expect(render(<Cup guest={2} />), "<h2>Tea cup for guest #2</h2>", "Cup uses its prop");
+expect(render(<Cup guest={2} />), "<h2>Tea cup for guest #2</h2>", "same props, same output");
+const set = render(<TeaSet />);
+check(set.includes("#1</h2>") && set.includes("#2</h2>") && set.includes("#3</h2>"), "TeaSet renders guests 1, 2, 3");
+expect(render(<TeaSet />), set, "rendering TeaSet again gives the same result");`,
+        concept: { title: 'Inputs in, JSX out', text: 'A pure component computes its output only from its props (and state). Anything that varies between instances comes in as a prop; the component never writes to outside variables.', code: 'function Price({ amount }) {\n  return <span>{amount.toFixed(2)} €</span>;\n}' },
+        hint: 'function Cup({ guest }) { return <h2>Tea cup for guest #{guest}</h2>; } and <Cup guest={1} /> …',
+        solution: `function Cup({ guest }) {
+  return <h2>Tea cup for guest #{guest}</h2>;
+}
+
+function TeaSet() {
+  return (
+    <>
+      <Cup guest={1} />
+      <Cup guest={2} />
+      <Cup guest={3} />
+    </>
+  );
+}`,
+        explanation: 'With the global counter, Strict Mode (which renders twice) would show guests 2, 4 and 6.',
+      },
+    ],
+  },
+  'react-2-4': {
+    source: { title: 'react.dev – Queueing a Series of State Updates', url: LEARN + 'queueing-a-series-of-state-updates' },
+    practice: [
+      {
+        type: 'code', lang: 'jsx',
+        prompt: `Simulate how React processes a queue of state updates. Write \`applyQueue(initial, queue)\`: each item of \`queue\` is either a **value** (replace the state with it) or an **updater function** (call it with the current state). Return the final state.${NOTE}`,
+        starter: `function applyQueue(initial, queue) {
+  return queue[queue.length - 1];
+}
+`,
+        tests: `expect(applyQueue(0, [(n) => n + 1, (n) => n + 1, (n) => n + 1]), 3, "three updaters: 3");
+expect(applyQueue(0, [1, 1, 1]), 1, "setNumber(number + 1) three times: 1");
+expect(applyQueue(0, [5, (n) => n + 1]), 6, "replace with 5, then + 1");
+expect(applyQueue(0, [5, (n) => n + 1, 42]), 42, "a final value wins");`,
+        concept: { title: 'Values vs updaters', text: '`setX(5)` queues "replace with 5"; `setX(n => n + 1)` queues "take the previous state and add 1". React goes through the queue in order, passing the running result to each updater.', code: 'let state = 0;\nfor (const update of queue) {\n  state = typeof update === "function" ? update(state) : update;\n}' },
+        hint: 'let state = initial; for each update: state = typeof update === "function" ? update(state) : update; return state;',
+        solution: `function applyQueue(initial, queue) {
+  let state = initial;
+  for (const update of queue) {
+    state = typeof update === "function" ? update(state) : update;
+  }
+  return state;
+}`,
+        explanation: 'This is (almost) what React does after an event handler: batch all calls, then compute the next state once.',
+      },
+      {
+        type: 'code', lang: 'jsx',
+        prompt: `State objects must be replaced, not mutated, at every level. Write \`moveArtwork(person, city)\` that returns a **new** person whose \`artwork.city\` is \`city\`, leaving the original untouched.${NOTE}`,
+        starter: `function moveArtwork(person, city) {
+  person.artwork.city = city;
+  return person;
+}
+`,
+        tests: `const person = { name: "Niki de Saint Phalle", artwork: { title: "Blue Nana", city: "Hamburg" } };
+const next = moveArtwork(person, "Paris");
+expect(next.artwork.city, "Paris", "the city changed");
+expect(next.artwork.title, "Blue Nana", "the other fields are kept");
+expect(person.artwork.city, "Hamburg", "the original is untouched");
+check(next !== person && next.artwork !== person.artwork, "new objects at both levels");`,
+        concept: { title: 'Nested spread', text: 'Copy each level you change: `{ ...person, artwork: { ...person.artwork, city } }`. The outer spread copies the person, the inner one copies the artwork with the new city.', code: 'const next = {\n  ...form,\n  address: { ...form.address, zip: "75001" },\n};' },
+        hint: 'return { ...person, artwork: { ...person.artwork, city } };',
+        solution: `function moveArtwork(person, city) {
+  return { ...person, artwork: { ...person.artwork, city } };
+}`,
+        explanation: 'If the nesting gets deep, flatten the state, or use a library like Immer that lets you write mutations safely.',
+      },
+    ],
+  },
+  'react-3-1': {
+    source: { title: 'react.dev – Sharing State Between Components', url: LEARN + 'sharing-state-between-components' },
+    practice: [
+      {
+        type: 'code', lang: 'jsx',
+        prompt: `The state of this accordion was **lifted up**: \`Accordion\` owns \`activeIndex\` and passes it down. Write:
+
+- \`Panel({ title, isActive, children })\`: a \`<section>\` with an \`<h3>\` title, then the children if active, otherwise a \`<button>Show</button>\`;
+- \`Accordion({ activeIndex })\`: two panels, "About" and "Etymology" (any content), only the one at \`activeIndex\` active.${NOTE}`,
+        starter: `function Panel({ title, children }) {
+  return (
+    <section>
+      <h3>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function Accordion({ activeIndex }) {
+  return (
+    <>
+      <Panel title="About">Almaty is the largest city in Kazakhstan.</Panel>
+      <Panel title="Etymology">The name comes from apples.</Panel>
+    </>
+  );
+}
+`,
+        tests: `expect(render(<Panel title="A" isActive={true}>Text</Panel>), "<section><h3>A</h3>Text</section>", "active panel shows its content");
+expect(render(<Panel title="A" isActive={false}>Text</Panel>), "<section><h3>A</h3><button>Show</button></section>", "inactive panel shows a button");
+const first = render(<Accordion activeIndex={0} />);
+check(first.includes("Kazakhstan") && !first.includes("apples"), "index 0: only About is open");
+const second = render(<Accordion activeIndex={1} />);
+check(!second.includes("Kazakhstan") && second.includes("apples"), "index 1: only Etymology is open");`,
+        concept: { title: 'Controlled by props', text: 'After lifting state up, the child no longer decides: it receives `isActive` and renders accordingly. The parent computes it with `activeIndex === 0`, so only one panel can be active.', code: 'function Tab({ label, isSelected }) {\n  return <button className={isSelected ? "on" : "off"}>{label}</button>;\n}' },
+        hint: 'In Panel: {isActive ? children : <button>Show</button>}. In Accordion: isActive={activeIndex === 0} and isActive={activeIndex === 1}.',
+        solution: `function Panel({ title, isActive, children }) {
+  return (
+    <section>
+      <h3>{title}</h3>
+      {isActive ? children : <button>Show</button>}
+    </section>
+  );
+}
+
+function Accordion({ activeIndex }) {
+  return (
+    <>
+      <Panel title="About" isActive={activeIndex === 0}>Almaty is the largest city in Kazakhstan.</Panel>
+      <Panel title="Etymology" isActive={activeIndex === 1}>The name comes from apples.</Panel>
+    </>
+  );
+}`,
+        explanation: 'In the real app, Accordion holds activeIndex in useState and passes onShow={() => setActiveIndex(1)} to each panel.',
+      },
+      {
+        type: 'code', lang: 'jsx',
+        prompt: `Avoid redundant state: compute values during rendering. Write \`SearchResults({ items, query })\`: a \`<ul>\` with one \`<li>\` per item whose name contains \`query\` (case-insensitive), followed by \`<p>N results</p>\` with the count. Nothing is stored: everything is derived from the props.${NOTE}`,
+        starter: `function SearchResults({ items, query }) {
+  return <ul></ul>;
+}
+`,
+        tests: `const items = [{ id: 1, name: "Sushi" }, { id: 2, name: "Dal" }, { id: 3, name: "Pierogi" }, { id: 4, name: "Shish kebab" }];
+const html = render(<SearchResults items={items} query="sh" />);
+check(html.includes("<li>Sushi</li>") && html.includes("<li>Shish kebab</li>"), "matching items are listed");
+check(!html.includes("Dal") && !html.includes("Pierogi"), "other items are not");
+check(html.includes("<p>2 results</p>"), "the count is shown");`,
+        concept: { title: 'Derived values', text: 'Anything that can be computed from props or state is computed while rendering, in plain variables. Storing it in state would mean keeping two copies in sync.', code: 'const visible = todos.filter((t) => !t.done);\nconst remaining = visible.length;' },
+        hint: 'const visible = items.filter((i) => i.name.toLowerCase().includes(query.toLowerCase())); return <>…</> with the list and <p>{visible.length} results</p>.',
+        solution: `function SearchResults({ items, query }) {
+  const visible = items.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()));
+  return (
+    <>
+      <ul>
+        {visible.map((item) => <li key={item.id}>{item.name}</li>)}
+      </ul>
+      <p>{visible.length} results</p>
+    </>
+  );
+}`,
+        explanation: 'The query itself would be state in the search box, lifted to the parent; the filtered list never is.',
+      },
+    ],
+  },
+  'react-3-2': {
+    source: { title: 'react.dev – Extracting State Logic into a Reducer', url: LEARN + 'extracting-state-logic-into-a-reducer' },
+    practice: [
+      {
+        type: 'code', lang: 'jsx',
+        prompt: `Write \`tasksReducer(tasks, action)\` handling three actions:
+
+- \`{ type: "added", id, text }\`: adds \`{ id, text, done: false }\`;
+- \`{ type: "changed", task }\`: replaces the task with the same \`id\`;
+- \`{ type: "deleted", id }\`: removes it.
+
+Any other type throws an \`Error\`. Never mutate \`tasks\`.${NOTE}`,
+        starter: `function tasksReducer(tasks, action) {
+  if (action.type === "added") {
+    tasks.push({ id: action.id, text: action.text, done: false });
+  }
+  return tasks;
+}
+`,
+        tests: `const start = [{ id: 0, text: "Visit Kafka Museum", done: true }];
+const added = tasksReducer(start, { type: "added", id: 1, text: "Watch a puppet show" });
+expect(added.length, 2, "added");
+expect(start.length, 1, "the original array is untouched");
+const changed = tasksReducer(added, { type: "changed", task: { id: 1, text: "Watch a puppet show", done: true } });
+expect(changed[1].done, true, "changed");
+expect(tasksReducer(changed, { type: "deleted", id: 0 }).map((t) => t.id), [1], "deleted");
+let threw = false;
+try { tasksReducer(start, { type: "renamed" }); } catch (e) { threw = true; }
+check(threw, "unknown actions throw");`,
+        concept: { title: 'A switch on action.type', text: 'A reducer receives the current state and an action, and **returns** the next state. A `switch (action.type)` with one case per kind of action keeps all the update logic in one place; `default` throws to catch typos.', code: 'function counterReducer(state, action) {\n  switch (action.type) {\n    case "incremented":\n      return state + 1;\n    default:\n      throw Error("Unknown action: " + action.type);\n  }\n}' },
+        hint: 'switch (action.type) { case "added": return [...tasks, {…}]; case "changed": return tasks.map((t) => (t.id === action.task.id ? action.task : t)); case "deleted": return tasks.filter((t) => t.id !== action.id); default: throw Error(…); }',
+        solution: `function tasksReducer(tasks, action) {
+  switch (action.type) {
+    case "added":
+      return [...tasks, { id: action.id, text: action.text, done: false }];
+    case "changed":
+      return tasks.map((t) => (t.id === action.task.id ? action.task : t));
+    case "deleted":
+      return tasks.filter((t) => t.id !== action.id);
+    default:
+      throw Error("Unknown action: " + action.type);
+  }
+}`,
+        explanation: 'In a component: const [tasks, dispatch] = useReducer(tasksReducer, initialTasks), then dispatch({ type: "added", id, text }) in handlers.',
+      },
+      {
+        type: 'code', lang: 'jsx',
+        prompt: `A shopping cart reducer. The state is \`{ items: { [productId]: quantity } }\`. Write \`cartReducer(state, action)\`:
+
+- \`{ type: "added", id }\`: quantity + 1 (starting from 0);
+- \`{ type: "removed", id }\`: quantity − 1, and the product disappears at 0;
+- \`{ type: "cleared" }\`: empty cart.${NOTE}`,
+        starter: `function cartReducer(state, action) {
+  return state;
+}
+`,
+        tests: `let s = { items: {} };
+s = cartReducer(s, { type: "added", id: "tea" });
+s = cartReducer(s, { type: "added", id: "tea" });
+s = cartReducer(s, { type: "added", id: "cake" });
+expect(s.items, { tea: 2, cake: 1 }, "added");
+const before = s;
+s = cartReducer(s, { type: "removed", id: "cake" });
+expect(s.items, { tea: 2 }, "removing the last cake removes the product");
+expect(before.items, { tea: 2, cake: 1 }, "previous states are untouched");
+expect(cartReducer(s, { type: "cleared" }), { items: {} }, "cleared");`,
+        concept: { title: 'Immutable object updates', text: 'Change one key with `{ ...items, [id]: newValue }`. To remove a key without mutating, copy then delete from the **copy**, or use rest destructuring: `const { [id]: _, ...rest } = items`.', code: 'const next = { ...counts, [key]: (counts[key] ?? 0) + 1 };\nconst { [key]: removed, ...others } = counts;' },
+        hint: 'added: { items: { ...state.items, [id]: (state.items[id] ?? 0) + 1 } }. removed: copy the items; if quantity is 1 delete the key from the copy, else decrement. cleared: { items: {} }.',
+        solution: `function cartReducer(state, action) {
+  switch (action.type) {
+    case "added":
+      return { items: { ...state.items, [action.id]: (state.items[action.id] ?? 0) + 1 } };
+    case "removed": {
+      const items = { ...state.items };
+      if (items[action.id] > 1) items[action.id] -= 1;
+      else delete items[action.id];
+      return { items };
+    }
+    case "cleared":
+      return { items: {} };
+    default:
+      throw Error("Unknown action: " + action.type);
+  }
+}`,
+        explanation: 'Deleting from a fresh copy is local mutation: invisible outside, so the reducer stays pure.',
+      },
+    ],
+  },
+  'react-3-3': {
+    source: { title: 'react.dev – Passing Data Deeply with Context', url: LEARN + 'passing-data-deeply-with-context' },
+  },
+  'react-4-1': {
+    source: { title: 'react.dev – Referencing Values with Refs', url: LEARN + 'referencing-values-with-refs' },
+  },
+  'react-4-2': {
+    source: { title: 'react.dev – Reusing Logic with Custom Hooks', url: LEARN + 'reusing-logic-with-custom-hooks' },
   },
 } satisfies Practice;
