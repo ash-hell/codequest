@@ -1,0 +1,331 @@
+import type { Course } from '../lib/types';
+
+export default {
+  id: 'python-data',
+  title: 'Python for data',
+  tagline: 'Analyze large datasets: pandas, efficient formats, Polars and Spark.',
+  icon: 'logo-python',
+  color: '#3776AB',
+  order: 6,
+  units: [
+    {
+      id: 'py-u1',
+      title: 'pandas basics',
+      lessons: [
+        {
+          id: 'py-1-1',
+          title: 'DataFrame',
+          steps: [
+            {
+              type: 'learn',
+              title: 'A table in Python',
+              text: `**pandas** is the go-to library for tabular data. A **DataFrame** is a table with named columns; a single column is a **Series**.
+
+- \`pd.read_csv()\` loads a file;
+- \`df.head()\` shows the first 5 rows;
+- \`df.shape\` gives \`(rows, columns)\`;
+- \`df.dtypes\` gives the type of each column.`,
+              code: `import pandas as pd
+
+df = pd.read_csv("sales.csv")
+df.head()      # first 5 rows
+df.shape       # (10000, 4)
+df["price"]    # one column: a Series
+df[["product", "price"]]  # several columns: a DataFrame`,
+            },
+            {
+              type: 'choice',
+              prompt: 'What does df.shape return for 1,000 rows and 6 columns?',
+              options: ['(1000, 6)', '(6, 1000)', '6000'],
+              answer: 0,
+              explanation: 'shape is a tuple (rows, columns).',
+            },
+            {
+              type: 'choice',
+              prompt: 'What does df["price"] return?',
+              options: ['A Series', 'A DataFrame', 'A Python list'],
+              answer: 0,
+              explanation: 'A single column gives a Series. With a list of names, df[["price"]], you get a DataFrame.',
+            },
+            {
+              type: 'choice',
+              prompt: 'How many rows does df.head() show without an argument?',
+              options: ['5', '10', 'All of them'],
+              answer: 0,
+              explanation: 'df.head(n) shows n rows, 5 by default. df.tail() shows the end.',
+            },
+          ],
+        },
+        {
+          id: 'py-1-2',
+          title: 'Filtering and sorting',
+          steps: [
+            {
+              type: 'learn',
+              title: 'Boolean masks',
+              text: `A comparison on a column gives a Series of \`True\`/\`False\`: a **mask**. Put it between square brackets to keep the true rows.
+
+To combine masks: \`&\` (and), \`|\` (or), \`~\` (not), **with parentheses** around each condition. Python's \`and\` / \`or\` keywords do not work on a Series.`,
+              code: `expensive = df[df["price"] > 100]
+paris_expensive = df[(df["city"] == "Paris") & (df["price"] > 100)]
+top = df.sort_values("price", ascending=False).head(3)`,
+            },
+            {
+              type: 'choice',
+              prompt: 'Why does this code raise an error?',
+              code: `df[df["age"] > 30 and df["city"] == "Paris"]`,
+              options: [
+                'and does not work on a Series: use & with parentheses',
+                '.loc is missing',
+                'You cannot filter on two columns',
+              ],
+              answer: 0,
+              explanation: 'pandas raises “The truth value of a Series is ambiguous”. Write (df["age"] > 30) & (df["city"] == "Paris").',
+            },
+            {
+              type: 'choice',
+              prompt: 'How do you sort from most to least expensive?',
+              options: ['df.sort_values("price", ascending=False)', 'df.sort("price")', 'df.order_by("price DESC")'],
+              answer: 0,
+              explanation: 'sort_values returns a new sorted DataFrame; ascending=False reverses the order.',
+            },
+            {
+              type: 'order',
+              prompt: 'The 3 most expensive sales in Lyon:',
+              options: [
+                'lyon = df[df["city"] == "Lyon"]',
+                'ordered = lyon.sort_values("price", ascending=False)',
+                'top3 = ordered.head(3)',
+              ],
+              explanation: 'Filter, sort, then keep the top: each step returns a new DataFrame.',
+            },
+          ],
+        },
+        {
+          id: 'py-1-3',
+          title: 'Grouping and aggregating',
+          steps: [
+            {
+              type: 'learn',
+              title: 'groupby: split, apply, combine',
+              text: `\`groupby\` splits the rows by the values of a column, applies a computation to each group, then combines the results. It is the equivalent of SQL's \`GROUP BY\`.
+
+\`value_counts()\` counts how often each value occurs.`,
+              code: `df.groupby("city")["price"].mean()       # average price per city
+df.groupby("city").agg(total=("price", "sum"),
+                       sales=("price", "count"))
+df["product"].value_counts()             # number of sales per product`,
+            },
+            {
+              type: 'choice',
+              prompt: 'What does df.groupby("city")["price"].sum() compute?',
+              options: ['The total price for each city', 'The total of all prices', 'The number of cities'],
+              answer: 0,
+              explanation: 'One value per group: here a Series indexed by city.',
+            },
+            {
+              type: 'choice',
+              prompt: 'Which method counts how many times each product appears?',
+              options: ['df["product"].value_counts()', 'df["product"].count()', 'len(df["product"])'],
+              answer: 0,
+              explanation: 'count() returns the total number of non-empty values, not the breakdown per value.',
+            },
+            {
+              type: 'choice',
+              prompt: 'What is the SQL equivalent of groupby + mean?',
+              options: ['SELECT city, AVG(price) FROM sales GROUP BY city', 'SELECT AVG(price) FROM sales', 'SELECT DISTINCT city FROM sales'],
+              answer: 0,
+              explanation: 'groupby maps to GROUP BY, and mean to AVG.',
+            },
+          ],
+        },
+        {
+          id: 'py-1-4',
+          title: 'Missing values and types',
+          steps: [
+            {
+              type: 'learn',
+              title: 'NaN: the holes in the data',
+              text: `A missing value becomes \`NaN\` (“not a number”). Real data is full of them: find them, then decide what to do.
+
+- \`df.isna().sum()\`: number of holes per column;
+- \`df.dropna()\`: removes incomplete rows;
+- \`df.fillna(value)\`: fills the holes (often with the median).
+
+Computations such as \`mean()\` skip NaN by default.`,
+              code: `df.isna().sum()                          # holes per column
+df["age"].fillna(df["age"].median())     # fill with the median
+df.dropna(subset=["email"])              # drop rows without an email`,
+            },
+            {
+              type: 'learn',
+              title: 'Types (dtypes)',
+              text: `Each column has a type: \`int64\`, \`float64\`, \`object\` (text), \`bool\`, \`datetime64\`… \`df.dtypes\` lists them, \`astype\` converts.
+
+Trap: an integer column with a hole becomes \`float64\`, because NaN is a float.`,
+              code: `df.dtypes
+df["zip_code"] = df["zip_code"].astype(str)
+df["date"] = pd.to_datetime(df["date"])`,
+            },
+            {
+              type: 'choice',
+              prompt: 'What does df["age"].isna().sum() give?',
+              options: ['The number of missing values in age', 'The sum of the ages', 'True if a value is missing'],
+              answer: 0,
+              explanation: 'isna() gives True for each hole, and sum() counts the Trues.',
+            },
+            {
+              type: 'choice',
+              prompt: 'Why does a column [1, 2, None] become float64?',
+              options: ['NaN is a floating-point number', 'pandas always converts to float', 'None is text'],
+              answer: 0,
+              explanation: 'To store NaN, the column becomes float. The "Int64" type (capital I) accepts holes while staying integer.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'py-u2',
+      title: 'Scaling up',
+      lessons: [
+        {
+          id: 'py-2-1',
+          title: 'Vectorizing',
+          steps: [
+            {
+              type: 'learn',
+              title: 'No loops over rows',
+              text: `pandas and NumPy run operations on **whole columns** in compiled code. This is **vectorization**: often 10 to 100 times faster than a Python loop or a row-by-row \`apply\`.
+
+For conditions, \`np.where\` replaces an \`if\` inside a loop.`,
+              code: `import numpy as np
+
+# Slow: one Python operation per row
+df["with_tax"] = df.apply(lambda r: r["price"] * 1.2, axis=1)
+# Fast: a single operation on the column
+df["with_tax"] = df["price"] * 1.2
+df["range"] = np.where(df["price"] > 100, "high", "low")`,
+            },
+            {
+              type: 'choice',
+              prompt: 'Which version is fastest on 10 million rows?',
+              options: ['df["price"] * 1.2', 'df.apply(lambda r: r["price"] * 1.2, axis=1)', 'A for loop over df.iterrows()'],
+              answer: 0,
+              explanation: 'The vectorized operation runs once in compiled code; the other two call Python for every row.',
+            },
+            {
+              type: 'choice',
+              prompt: 'How do you create a “range” column from the price, without a loop?',
+              options: ['np.where(df["price"] > 100, "high", "low")', 'if df["price"] > 100: "high"', 'df["price"].if(100)'],
+              answer: 0,
+              explanation: 'np.where(condition, if_true, if_false) applies to the whole column.',
+            },
+            {
+              type: 'choice',
+              prompt: 'A “country” column holds 5 distinct values over 50 million rows. How do you shrink its memory?',
+              options: ['Convert it to the category type', 'Convert it to float', 'Sort it'],
+              answer: 0,
+              explanation: 'category stores each value once, plus a small integer code per row.',
+            },
+          ],
+        },
+        {
+          id: 'py-2-2',
+          title: 'Formats and memory',
+          steps: [
+            {
+              type: 'learn',
+              title: 'CSV versus Parquet',
+              text: `CSV is text: slow to read, untyped, and you must read everything even for one column. **Parquet** is a **columnar**, **compressed** format: you read only the columns you need, types are kept, and files are much smaller.
+
+If the data does not fit in memory, read it **in chunks** (\`chunksize\`), or switch tools (Polars, Spark).`,
+              code: `df = pd.read_csv("big.csv", usecols=["date", "price"])
+df.to_parquet("big.parquet")
+df = pd.read_parquet("big.parquet", columns=["price"])
+
+total = 0
+for chunk in pd.read_csv("huge.csv", chunksize=1_000_000):
+    total += chunk["price"].sum()`,
+            },
+            {
+              type: 'choice',
+              prompt: 'Why is Parquet fast at reading a single column?',
+              options: ['It is columnar: each column is stored separately', 'It is human-readable text', 'It is always smaller than an empty CSV'],
+              answer: 0,
+              explanation: 'The reader jumps straight to the requested columns instead of going through every row.',
+            },
+            {
+              type: 'choice',
+              prompt: 'What does pd.read_csv(..., chunksize=1_000_000) return?',
+              options: ['An iterator of DataFrames of one million rows', 'A single DataFrame of one million rows', 'An error if the file is bigger'],
+              answer: 0,
+              explanation: 'You process each chunk in a loop, without ever loading the whole file.',
+            },
+            {
+              type: 'order',
+              prompt: 'Total of the prices in a file too big for memory:',
+              options: [
+                'total = 0',
+                'for chunk in pd.read_csv("huge.csv", chunksize=500_000):',
+                '    total += chunk["price"].sum()',
+                'print(total)',
+              ],
+              explanation: 'Only one chunk is in memory at a time.',
+            },
+          ],
+        },
+        {
+          id: 'py-2-3',
+          title: 'Polars and Spark',
+          steps: [
+            {
+              type: 'learn',
+              title: 'Lazy evaluation',
+              text: `**Polars** is a modern pandas equivalent, written in Rust and multi-core. In **lazy** mode, it builds a query plan and optimizes it before running it with \`collect()\`.
+
+**Spark** spreads computations over **several machines** when the data outgrows one. **Transformations** (\`filter\`, \`select\`, \`groupBy\`) are lazy; nothing runs before an **action** (\`count\`, \`show\`, \`write\`).`,
+              code: `import polars as pl
+
+res = (
+    pl.scan_parquet("sales/*.parquet")   # lazy: nothing is read yet
+      .filter(pl.col("price") > 100)
+      .group_by("city")
+      .agg(pl.col("price").mean())
+      .collect()                         # optimized execution
+)`,
+            },
+            {
+              type: 'choice',
+              prompt: 'With Polars in lazy mode, when does the computation run?',
+              options: ['When collect() is called', 'As soon as scan_parquet() is called', 'On every filter()'],
+              answer: 0,
+              explanation: 'Polars waits for collect() to optimize the whole plan, for example by reading only the columns it needs.',
+            },
+            {
+              type: 'choice',
+              prompt: 'In Spark, which of these operations actually triggers the computation?',
+              options: ['df.count()', 'df.filter(...)', 'df.select(...)'],
+              answer: 0,
+              explanation: 'count is an action; filter and select are lazy transformations.',
+            },
+            {
+              type: 'choice',
+              prompt: 'When does Spark become useful?',
+              options: ['When the data no longer fits on one machine', 'For a 10 MB CSV', 'To replace Excel on a 100-row table'],
+              answer: 0,
+              explanation: 'On a single machine, pandas or Polars are simpler and often faster.',
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  resources: [
+    { title: '10 minutes to pandas', url: 'https://pandas.pydata.org/docs/user_guide/10min.html' },
+    { title: 'Python for Data Analysis, 3rd ed. (free online book)', url: 'https://wesmckinney.com/book/' },
+    { title: 'Kaggle Learn – Pandas (free exercises)', url: 'https://www.kaggle.com/learn/pandas' },
+    { title: 'Polars user guide', url: 'https://docs.pola.rs/' },
+    { title: 'Spark – Quick Start', url: 'https://spark.apache.org/docs/latest/quick-start.html' },
+  ],
+} satisfies Course;

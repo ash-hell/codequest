@@ -1,0 +1,136 @@
+// Stockage des paquets (SQLite), planificateur FSRS et import .apkg.
+import * as SQLite from 'expo-sqlite';
+import { strFromU8, unzipSync } from 'fflate';
+import { decompress } from 'fzstd';
+import { DefaultScheduler, type Grade } from 'ts-fsrs';
+import {
+  ankiDayKey, ankiToFsrs, isZstd, parseMediaIndex, prepareCollection, readCollection, type QueueCard,
+} from './anki';
+import { prepareMedia, saveMedia } from './media';
+
+// Même modèle et mêmes étapes par défaut qu'Anki avec FSRS activé.
+export const schedulerPromise = DefaultScheduler({
+  version: 'FSRS-6',
+  desiredRetention: 0.9,
+  learningSteps: ['1m', '10m'],
+  relearningSteps: ['10m'],
+  enableFuzz: true,
+});
+type Scheduler = Awaited<typeof schedulerPromise>;
+export type FsrsCard = ReturnType<Scheduler['newCard']>;
+
+let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+export function db() {
+  dbPromise ??= SQLite.openDatabaseAsync('kanji.db').then(async (d) => {
+    await d.execAsync(`
+      CREATE TABLE IF NOT EXISTS decks (id INTEGER PRIMARY KEY, name TEXT, newPerDay INTEGER, newDay TEXT, newDone INTEGER DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS notetypes (id INTEGER PRIMARY KEY, json TEXT);
+      CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, mid INTEGER, flds TEXT);
+      CREATE TABLE IF NOT EXISTS cards (id INTEGER PRIMARY KEY, nid INTEGER, did INTEGER, ord INTEGER,
+        suspended INTEGER, newPos INTEGER, due INTEGER, state INTEGER, fsrs TEXT);
+      CREATE INDEX IF NOT EXISTS cards_did ON cards (did);
+    `);
+    return d;
+  });
+  return dbPromise;
+}
+
+export type Deck = { id: number; name: string; newPerDay: number; newDay: string | null; newDone: number };
+export type CardRow = { id: number; nid: number; did: number; ord: number; suspended: number; newPos: number; due: number; state: number; fsrs: string };
+
+export const newLeft = (d: Deck, now: number) => d.newPerDay - (d.newDay === ankiDayKey(now) ? d.newDone : 0);
+export const toQueue = (c: CardRow): QueueCard => ({ id: c.id, newPos: c.newPos, suspended: !!c.suspended, state: c.state, due: c.due });
+
+export function parseFsrs(json: string): FsrsCard {
+  const j = JSON.parse(json);
+  return { ...j, dueAt: new Date(j.dueAt), lastReviewAt: j.lastReviewAt ? new Date(j.lastReviewAt) : null };
+}
+
+export async function answerCard(row: CardRow, deck: Deck, grade: Grade) {
+  const scheduler = await schedulerPromise;
+  const now = Date.now();
+  const { card } = scheduler.review({ card: parseFsrs(row.fsrs), now: new Date(now), grade });
+  const d = await db();
+  await d.runAsync('UPDATE cards SET fsrs = ?, due = ?, state = ? WHERE id = ?',
+    JSON.stringify(card), card.dueAt.getTime(), card.state, row.id);
+  if (row.state === 0) {
+    const today = ankiDayKey(now);
+    await d.runAsync('UPDATE decks SET newDay = ?, newDone = ? WHERE id = ?',
+      today, (deck.newDay === today ? deck.newDone : 0) + 1, deck.id);
+  }
+}
+
+// ---------- Import .apkg ----------
+
+const safeMediaName = (name: string) => !!name && !/[\\/]/.test(name) && !name.startsWith('.');
+const MEDIA_BATCH = 200; // on décompresse les médias par lots pour limiter la mémoire
+
+export async function importApkg(apkg: Uint8Array, onProgress?: (msg: string) => void) {
+  const meta = unzipSync(apkg, { filter: (f) => !/^\d+$/.test(f.name) }); // tout sauf les médias
+  const raw = meta['collection.anki21b']
+    ? decompress(meta['collection.anki21b']) // format récent : zstd
+    : meta['collection.anki21'] ?? meta['collection.anki2'];
+  if (!raw) throw new Error('This file is not an Anki deck package (.apkg).');
+
+  onProgress?.('Reading cards…');
+  const src = await SQLite.deserializeDatabaseAsync(prepareCollection(raw));
+  let col;
+  try {
+    col = await readCollection((sql) => src.getAllAsync(sql));
+  } finally {
+    await src.closeAsync();
+  }
+
+  const mediaRaw = meta['media'];
+  const mediaIndex: Record<string, string> = !mediaRaw ? {}
+    : isZstd(mediaRaw) ? parseMediaIndex(decompress(mediaRaw))
+    : JSON.parse(strFromU8(mediaRaw));
+  prepareMedia();
+  const entries = Object.entries(mediaIndex);
+  let mediaCount = 0;
+  for (let i = 0; i < entries.length; i += MEDIA_BATCH) {
+    onProgress?.(`Media: ${i}/${entries.length}`);
+    const batch = new Map(entries.slice(i, i + MEDIA_BATCH));
+    const files = unzipSync(apkg, { filter: (f) => batch.has(f.name) });
+    for (const [zipName, data] of Object.entries(files)) {
+      const name = batch.get(zipName)!;
+      if (!safeMediaName(name)) continue; // nom venant du fichier : pas de chemin
+      await saveMedia(name, isZstd(data) ? decompress(data) : data);
+      mediaCount++;
+    }
+  }
+
+  onProgress?.('Saving…');
+  const scheduler = await schedulerPromise;
+  const now = Date.now();
+  const usedDecks = new Set(col.cards.map((c) => c.did));
+  const d = await db();
+  await d.withTransactionAsync(async () => {
+    for (const id of usedDecks) {
+      const deck = col.decks.get(id);
+      await d.runAsync(
+        `INSERT INTO decks (id, name, newPerDay, newDone) VALUES (?, ?, ?, 0)
+         ON CONFLICT(id) DO UPDATE SET name = excluded.name, newPerDay = excluded.newPerDay`,
+        id, deck?.name ?? `Paquet ${id}`, deck?.perDay ?? 20);
+    }
+    for (const nt of col.noteTypes) {
+      await d.runAsync('INSERT OR REPLACE INTO notetypes (id, json) VALUES (?, ?)', nt.id, JSON.stringify(nt));
+    }
+    const noteStmt = await d.prepareAsync('INSERT OR REPLACE INTO notes (id, mid, flds) VALUES (?, ?, ?)');
+    const cardStmt = await d.prepareAsync(
+      'INSERT OR REPLACE INTO cards (id, nid, did, ord, suspended, newPos, due, state, fsrs) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    try {
+      for (const n of col.notes) await noteStmt.executeAsync(n.id, n.mid, n.flds);
+      for (const c of col.cards) {
+        const base = scheduler.newCard({ now: new Date(now), cardId: c.id });
+        const fsrs = ankiToFsrs(c, col.crt, col.last.get(c.id), base, now) as FsrsCard;
+        await cardStmt.executeAsync(c.id, c.nid, c.did, c.ord, c.queue === -1 ? 1 : 0,
+          c.type === 0 ? c.due : 0, fsrs.dueAt.getTime(), fsrs.state, JSON.stringify(fsrs));
+      }
+    } finally {
+      await noteStmt.finalizeAsync();
+      await cardStmt.finalizeAsync();
+    }
+  });
+  return { decks: usedDecks.size, cards: col.cards.length, media: mediaCount };
+}
