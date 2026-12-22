@@ -265,7 +265,7 @@ valid["date"] = pd.to_datetime(valid["date"])`,
     ],
   },
   'py-2-1': {
-    source: { title: 'Kaggle Learn – Summary Functions and Maps', url: KAGGLE + 'summary-functions-and-maps' },
+    source: { title: 'pandas user guide – Enhancing performance', url: 'https://pandas.pydata.org/docs/user_guide/enhancingperf.html' },
     practice: [
       {
         type: 'code', lang: 'python',
@@ -451,6 +451,138 @@ expect(first, 101, "works lazily on an endless stream (first value 101)")`,
         if p > 100:
             yield p`,
         explanation: 'The list version would try to read the endless stream to the end and never return. A generator only does the work that is asked for.',
+      },
+    ],
+  },
+  'py-1-6': {
+    source: { title: 'Kaggle Learn – Summary Functions and Maps', url: KAGGLE + 'summary-functions-and-maps' },
+    practice: [
+      {
+        type: 'code', lang: 'python',
+        prompt: `Explore \`sales\` with summary functions:
+
+- \`median_price\`: the median of \`price\`;
+- \`cities\`: the **sorted** list of distinct cities;
+- \`busiest\`: the city with the most sales (use \`value_counts\`).${NOTE}`,
+        starter: `import pandas as pd
+
+sales = pd.DataFrame({
+    "city": ["Lyon", "Paris", "Lyon", "Lille", "Lyon", "Paris"],
+    "price": [12.0, 30.0, 8.0, 15.0, 20.0, 9.0],
+})
+
+median_price = sales.price.mean()
+`,
+        tests: `expect(median_price, 13.5, "median_price")
+expect(cities, ["Lille", "Lyon", "Paris"], "cities")
+expect(busiest, "Lyon", "busiest")`,
+        concept: { title: 'Summaries of a column', text: '`series.median()` is the middle value (less sensitive to outliers than the mean). `series.unique()` returns the distinct values as an array; `sorted(...)` turns it into a sorted list. `value_counts()` is sorted most frequent first, so its first index label is the winner: `.idxmax()` or `.index[0]`.', code: 'df.age.median()\nsorted(df.team.unique())\ndf.team.value_counts().idxmax()' },
+        hint: 'median_price = sales.price.median(); cities = sorted(sales.city.unique()); busiest = sales.city.value_counts().idxmax()',
+        solution: `import pandas as pd
+
+sales = pd.DataFrame({
+    "city": ["Lyon", "Paris", "Lyon", "Lille", "Lyon", "Paris"],
+    "price": [12.0, 30.0, 8.0, 15.0, 20.0, 9.0],
+})
+
+median_price = sales.price.median()
+cities = sorted(sales.city.unique())
+busiest = sales.city.value_counts().idxmax()`,
+        explanation: 'The mean here is 15.67, pulled up by the 30 € sale; the median, 13.5, better describes a typical sale.',
+      },
+      {
+        type: 'code', lang: 'python',
+        prompt: `Create two new columns:
+
+- \`centered\`: each price minus the mean price (**vectorized**, no \`map\`);
+- \`code\`: the city as a short code, with \`map\` and the dictionary \`CODES\`;
+- then \`label\`: \`"<code>-<price>"\` for each row (for example \`"LYS-12.0"\`), by combining the columns.${NOTE}`,
+        starter: `import pandas as pd
+
+CODES = {"Lyon": "LYS", "Paris": "PAR", "Lille": "LIL"}
+sales = pd.DataFrame({
+    "city": ["Lyon", "Paris", "Lille"],
+    "price": [12.0, 30.0, 15.0],
+})
+
+`,
+        tests: `expect(list(sales.centered), [-7.0, 11.0, -4.0], "centered")
+expect(list(sales.code), ["LYS", "PAR", "LIL"], "code")
+expect(list(sales.label), ["LYS-12.0", "PAR-30.0", "LIL-15.0"], "label")`,
+        concept: { title: 'Column operations', text: 'Arithmetic between a column and a number applies to every value. `series.map(dict)` replaces each value by its entry in the dictionary. Text columns concatenate with `+`; convert numbers first with `.astype(str)`.', code: 'df["gap"] = df.score - df.score.mean()\ndf["grade"] = df.level.map({1: "low", 2: "high"})\ndf["tag"] = df.name + "#" + df.id.astype(str)' },
+        hint: 'sales["centered"] = sales.price - sales.price.mean(); sales["code"] = sales.city.map(CODES); sales["label"] = sales.code + "-" + sales.price.astype(str)',
+        solution: `import pandas as pd
+
+CODES = {"Lyon": "LYS", "Paris": "PAR", "Lille": "LIL"}
+sales = pd.DataFrame({
+    "city": ["Lyon", "Paris", "Lille"],
+    "price": [12.0, 30.0, 15.0],
+})
+
+sales["centered"] = sales.price - sales.price.mean()
+sales["code"] = sales.city.map(CODES)
+sales["label"] = sales.code + "-" + sales.price.astype(str)`,
+        explanation: 'A city missing from CODES would become NaN after map: check with sales.code.isna().sum().',
+      },
+    ],
+  },
+  'py-1-5': {
+    source: { title: 'Kaggle Learn – Renaming and Combining', url: KAGGLE + 'renaming-and-combining' },
+    practice: [
+      {
+        type: 'code', lang: 'python',
+        prompt: `An export arrived with cryptic column names, split over two months.
+
+1. \`year\`: \`january\` and \`february\` stacked into one table, with a fresh index (0, 1, 2…);
+2. \`clean\`: \`year\` with the columns renamed \`amt\` → \`amount\` and \`cust\` → \`customer_id\`.${NOTE}`,
+        starter: `import pandas as pd
+
+january = pd.DataFrame({"cust": [1, 2], "amt": [30, 12]})
+february = pd.DataFrame({"cust": [1, 3], "amt": [25, 40]})
+
+year = january
+`,
+        tests: `expect(len(year), 4, "four orders")
+expect(list(year.index), [0, 1, 2, 3], "fresh index")
+expect(list(clean.columns), ["customer_id", "amount"], "renamed columns")
+expect(list(clean.amount), [30, 12, 25, 40], "amounts in order")`,
+        concept: { title: 'concat and rename', text: '`pd.concat([a, b], ignore_index=True)` stacks tables with the same columns and renumbers the rows. `df.rename(columns={"old": "new"})` returns a copy with new names.', code: 'both = pd.concat([q1, q2], ignore_index=True)\nnice = both.rename(columns={"qty": "quantity"})' },
+        hint: 'year = pd.concat([january, february], ignore_index=True); clean = year.rename(columns={"amt": "amount", "cust": "customer_id"})',
+        solution: `import pandas as pd
+
+january = pd.DataFrame({"cust": [1, 2], "amt": [30, 12]})
+february = pd.DataFrame({"cust": [1, 3], "amt": [25, 40]})
+
+year = pd.concat([january, february], ignore_index=True)
+clean = year.rename(columns={"amt": "amount", "cust": "customer_id"})`,
+        explanation: 'Without ignore_index, the index would read 0, 1, 0, 1: duplicated labels make loc ambiguous.',
+      },
+      {
+        type: 'code', lang: 'python',
+        prompt: `Attach customer names to orders with \`merge\`:
+
+- \`report\`: every order, with the customer's \`name\` (a **left** join on \`customer_id\`); an order from an unknown customer keeps \`NaN\`;
+- \`unknown\`: the number of orders without a known customer.${NOTE}`,
+        starter: `import pandas as pd
+
+orders = pd.DataFrame({"order_id": [1, 2, 3, 4], "customer_id": [10, 20, 10, 99], "amount": [30, 12, 25, 40]})
+customers = pd.DataFrame({"customer_id": [10, 20], "name": ["Ada", "Linus"]})
+
+report = pd.merge(orders, customers, on="customer_id")
+`,
+        tests: `expect(len(report), 4, "every order is kept")
+expect(list(report.sort_values("order_id").name.fillna("?")), ["Ada", "Linus", "Ada", "?"], "names attached")
+expect(unknown, 1, "one unknown customer")`,
+        concept: { title: 'Joins', text: '`pd.merge(left, right, on="key", how=...)` matches rows on a key column. The default, `"inner"`, drops rows without a match; `how="left"` keeps every row of the left table and fills missing values with NaN.', code: 'pd.merge(tickets, users, on="user_id", how="left")' },
+        hint: 'report = pd.merge(orders, customers, on="customer_id", how="left"); unknown = report.name.isna().sum()',
+        solution: `import pandas as pd
+
+orders = pd.DataFrame({"order_id": [1, 2, 3, 4], "customer_id": [10, 20, 10, 99], "amount": [30, 12, 25, 40]})
+customers = pd.DataFrame({"customer_id": [10, 20], "name": ["Ada", "Linus"]})
+
+report = pd.merge(orders, customers, on="customer_id", how="left")
+unknown = report.name.isna().sum()`,
+        explanation: 'The inner join of the starter silently lost order 4: always check row counts after a join.',
       },
     ],
   },

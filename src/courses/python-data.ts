@@ -58,8 +58,44 @@ df[["product", "price"]]  # several columns: a DataFrame`,
         },
         {
           id: 'py-1-2',
-          title: 'Filtering and sorting',
+          title: 'Indexing, selecting and assigning',
           steps: [
+            {
+              type: 'learn',
+              title: 'loc and iloc',
+              text: `Beyond \`df["col"]\`, pandas has two **accessors** to select rows and columns together, always \`[rows, columns]\`:
+
+- \`df.iloc[...]\`: by **position**, like a Python list: \`df.iloc[0]\` is the first row, \`df.iloc[:3, 0]\` the first 3 values of the first column, \`df.iloc[-5:]\` the last 5 rows. The end of a slice is **excluded**;
+- \`df.loc[...]\`: by **label** (index values and column names): \`df.loc[0, "city"]\`, \`df.loc[:, ["city", "price"]]\`. Here the end of a slice is **included**: \`df.loc[0:10]\` gives 11 rows.
+
+\`set_index("order_id")\` makes a column the index, so that \`loc\` can select by order number.`,
+              code: `df.iloc[0]                       # first row (a Series)
+df.iloc[[0, 1, 2], 0]            # 3 rows, first column
+df.loc[0, "city"]                # one value
+df.loc[:, ["city", "price"]]     # all rows, two columns
+df.set_index("order_id").loc[1042]`,
+            },
+            {
+              type: 'learn',
+              title: 'Selecting with conditions, and assigning',
+              text: `\`loc\` also accepts a **boolean mask**: \`df.loc[df.city == "Lyon"]\`. Useful helpers build masks:
+
+- \`isin([...])\`: the value is one of a list;
+- \`isnull()\` / \`notnull()\`: missing or present.
+
+**Assigning** creates or replaces a column: a constant (\`df["currency"] = "EUR"\`), a list or Series of the right length, or a calculation on other columns.`,
+              code: `df.loc[df.city.isin(["Lyon", "Lille"])]
+df.loc[(df.city == "Lyon") & (df.price >= 100)]
+df.loc[df.price.notnull()]
+df["with_tax"] = df.price * 1.2`,
+            },
+            {
+              type: 'choice',
+              prompt: 'How many rows does df.loc[0:10] return on a default index?',
+              options: ['11', '10', '9'],
+              answer: 0,
+              explanation: 'loc includes the end label; iloc[0:10] would give 10 rows.',
+            },
             {
               type: 'learn',
               title: 'Boolean masks',
@@ -102,9 +138,73 @@ top = df.sort_values("price", ascending=False).head(3)`,
           ],
         },
         {
-          id: 'py-1-3',
-          title: 'Grouping and aggregating',
+          id: 'py-1-6',
+          title: 'Summary functions and maps',
           steps: [
+            {
+              type: 'learn',
+              title: 'Summary functions',
+              text: `**Summary functions** condense a column into a few telling numbers:
+
+- \`describe()\`: count, mean, standard deviation, min, quartiles and max for numbers; count, unique values, most frequent and its frequency for text;
+- \`mean()\`, \`median()\`, \`min()\`, \`max()\`, \`sum()\`;
+- \`unique()\`: the distinct values; \`nunique()\`: how many there are;
+- \`value_counts()\`: how often each value appears, most frequent first.
+
+Always start exploring a new dataset this way: it reveals odd values, outliers and typos before any analysis.`,
+              code: `sales.price.describe()
+sales.city.unique()
+sales.city.value_counts()
+sales.price.median()`,
+            },
+            {
+              type: 'learn',
+              title: 'map and apply',
+              text: `A **map** transforms each value into another one.
+
+- \`series.map(fn)\`: calls \`fn\` on every value and returns a new Series; it also accepts a **dictionary** (value → replacement);
+- \`df.apply(fn, axis="columns")\`: calls \`fn\` on every **row** (as a Series), for transformations that need several columns.
+
+Both return new data and leave the original untouched. But most simple transformations do not need them: arithmetic and comparisons on whole columns (\`sales.price - sales.price.mean()\`, \`sales.city + " - " + sales.product\`) are **vectorized**: shorter and much faster.`,
+              code: `mean_price = sales.price.mean()
+sales.price.map(lambda p: p - mean_price)          # with map
+sales.price - mean_price                           # same, vectorized
+sales.city.map({"Lyon": "LYS", "Paris": "PAR"})    # with a dictionary
+sales.apply(lambda row: row.price * row.quantity, axis="columns")`,
+            },
+            {
+              type: 'choice',
+              prompt: 'Which call lists each city with its number of sales?',
+              options: ['sales.city.value_counts()', 'sales.city.unique()', 'sales.city.describe()'],
+              answer: 0,
+              explanation: 'unique gives the cities without counts; describe gives only the most frequent one.',
+            },
+            {
+              type: 'choice',
+              prompt: 'Which is the fastest way to add 10 % to every price?',
+              options: ['sales.price * 1.1', 'sales.price.map(lambda p: p * 1.1)', 'a for loop over the rows'],
+              answer: 0,
+              explanation: 'Vectorized arithmetic runs in compiled code, once for the whole column.',
+            },
+          ],
+        },
+        {
+          id: 'py-1-3',
+          title: 'Grouping and sorting',
+          steps: [
+            {
+              type: 'learn',
+              title: 'Groups, multi-indexes and sorting',
+              text: `After a \`groupby\`, any operation runs **once per group**: \`size()\`, \`min()\`, \`apply(fn)\` with a function receiving each group as a DataFrame, or \`agg([...])\` for several statistics at once.
+
+Grouping by **several columns** gives a **multi-index** (one level per column); \`reset_index()\` turns the levels back into ordinary columns.
+
+Results come out ordered by the group keys. \`sort_values(by=...)\` sorts by values, with \`ascending=False\` and several columns (\`by=["city", "n"]\`); \`sort_index()\` sorts by the index.`,
+              code: `sales.groupby("product").price.min()
+sales.groupby("city").price.agg(["count", "min", "max"])
+counts = sales.groupby(["city", "product"]).size().reset_index(name="n")
+counts.sort_values(by=["city", "n"], ascending=[True, False])`,
+            },
             {
               type: 'learn',
               title: 'groupby: split, apply, combine',
@@ -180,6 +280,49 @@ df["date"] = pd.to_datetime(df["date"])`,
               options: ['NaN is a floating-point number', 'pandas always converts to float', 'None is text'],
               answer: 0,
               explanation: 'To store NaN, the column becomes float. The "Int64" type (capital I) accepts holes while staying integer.',
+            },
+          ],
+        },
+        {
+          id: 'py-1-5',
+          title: 'Renaming and combining',
+          steps: [
+            {
+              type: 'learn',
+              title: 'Renaming',
+              text: `Data rarely arrives with the names you want.
+
+- \`df.rename(columns={"amt": "amount"})\` renames columns with a dictionary old → new;
+- \`df.rename(index={0: "first"})\` renames index labels (rarely useful: \`set_index\` is more common);
+- \`df.rename_axis("orders", axis="rows")\` names the axes themselves.
+
+Like most pandas methods, \`rename\` returns a **new** DataFrame.`,
+              code: `raw.rename(columns={"amt": "amount", "cust": "customer_id"})`,
+            },
+            {
+              type: 'learn',
+              title: 'concat, join and merge',
+              text: `Three ways to combine tables, from simplest to most powerful:
+
+- \`pd.concat([df1, df2])\`: stacks tables with the **same columns** (two months of the same report). \`ignore_index=True\` renumbers the rows;
+- \`left.join(right, lsuffix=…, rsuffix=…)\`: puts side by side tables that share an **index**;
+- \`pd.merge(left, right, on="key", how="left")\`: joins on columns, like SQL's \`JOIN\`. \`how\` is \`"inner"\` (keys in both), \`"left"\`, \`"right"\` or \`"outer"\` (all keys, NaN where missing).`,
+              code: `year = pd.concat([january, february, march], ignore_index=True)
+orders.merge(customers, on="customer_id", how="left")`,
+            },
+            {
+              type: 'choice',
+              prompt: 'Two CSV files hold January and February sales with the same columns. How do you get one table?',
+              options: ['pd.concat([jan, feb])', 'pd.merge(jan, feb)', 'jan.rename(feb)'],
+              answer: 0,
+              explanation: 'concat stacks rows; merge matches rows by key.',
+            },
+            {
+              type: 'choice',
+              prompt: 'merge(..., how="left") keeps…',
+              options: ['every row of the left table, with NaN when there is no match', 'only rows found in both tables', 'every row of both tables'],
+              answer: 0,
+              explanation: '"inner" keeps matches only; "outer" keeps everything.',
             },
           ],
         },
