@@ -85,7 +85,6 @@ Pièges déjà résolus (ne pas les réintroduire) :
 ## Ce qui n'a JAMAIS été testé
 
 - **L'app n'a jamais tourné sur un téléphone ni dans un émulateur** (seulement dans le navigateur).
-- Le workflow GitHub Actions n'a jamais été lancé (à corriger probablement : version de Java, nom du projet Xcode).
 - Les exercices de code sur téléphone (WebView : chargement de Three.js / Pyodide, saisie de code au clavier ;
   les guillemets typographiques sont remis droits). Aperçu 3D de Three.js (pas de WebGL en navigateur headless).
 - L'import de 91 Mo sur téléphone (durée, mémoire), la WebView des cartes, la lecture des sons.
@@ -93,8 +92,10 @@ Pièges déjà résolus (ne pas les réintroduire) :
 
 ## Prochaines étapes
 
-1. Créer le dépôt GitHub (compte `ash-hell`, gh déjà connecté) — **public** = minutes macOS illimitées.
-2. Lancer le workflow (Actions > Build > Run workflow), corriger les erreurs, récupérer `.ipa` et APK.
+1. ✅ Dépôt public https://github.com/ash-hell/codequest (commits avec l'adresse noreply GitHub, pas le Gmail).
+2. ✅ Workflow Build vert (iOS + Android). Fichiers publiés dans la release v0.1.0 :
+   https://github.com/ash-hell/codequest/releases/tag/v0.1.0 (pour une nouvelle version : Run workflow, puis
+   `gh release create vX.Y.Z` avec les artefacts).
 3. Installer : iPhone via SideStore (My Apps > +), Android en ouvrant l'APK.
 4. Tester l'import du paquet Core 2000 (`Téléchargements\Core 2000-20261222030150.apkg`).
 5. Optionnel : émulateur Android (Android Studio + `npx expo run:android`) pour tester sur PC.
