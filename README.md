@@ -5,7 +5,7 @@ Style neumorphique, thème clair / sombre et couleur d'accent réglables (onglet
 
 - **Code** : 11 cours au format Codecademy (fiches courtes « À lire », QCM, puis **exercices où l'on écrit du code**,
   exécuté et vérifié par des tests ; indice puis solution en cas d'échec ; challenges « flag » façon Root-Me en
-  cybersécurité). Chaque cours reprend le programme d'un cours célèbre (Codecademy Learn Python 2017, javascript.info,
+  cybersécurité). Chaque cours reprend le programme d'un cours célèbre (Codecademy Learn Python 3, javascript.info,
   react.dev, Discover three.js, The Book of Shaders en HLSL, le livre Rust, PortSwigger Academy, Kaggle Learn Pandas,
   tutoriel Anthropic, Refactoring.Guru, Laws of UX + Apple HIG) et chaque leçon renvoie à son chapitre. Les shaders HLSL sont traduits en
   GLSL et dessinés avec WebGL dans l'app ; les tests lisent la couleur des pixels.

@@ -9,7 +9,7 @@ const { parseOutput } = new Function(JS_HARNESS + '; return { parseOutput };')()
 const only = process.argv[2];
 
 function runPython(src) {
-  const r = spawnSync(process.env.PYTHON ?? 'python', ['-X', 'utf8', '-c', src], { encoding: 'utf8' });
+  const r = spawnSync(process.env.PYTHON ?? 'python', ['-X', 'utf8', '-c', src], { encoding: 'utf8', timeout: 20_000 }); // an infinite loop counts as a failure
   return parseOutput(r.stdout, r.status === 0 ? null : r.stderr.trim().split('\n').pop());
 }
 

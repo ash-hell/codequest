@@ -30,8 +30,8 @@ développeur payant, pas de Mac, pas de service payant).
   syntaxe utilisée. L'éditeur a une **autocomplétion** façon IDE (`src/lib/completion.ts` : snippets de
   boucles/fonctions par langage, méthodes après un `.`, noms déjà présents dans le code) et une barre de
   symboles difficiles à taper.
-  11 cours : Python débutant (programme de Codecademy « Learn Python » 2017, en Python 3, avec ses projets
-  Tip Calculator, PygLatin, Taking a Vacation, Supermarket, Battleship…), JavaScript, React, Three.js,
+  11 cours : Python débutant (programme de Codecademy « Learn Python 3 » : 9 unités, 19 leçons, 38 exercices, avec des projets
+  inspirés des siens, réécrits), JavaScript, React, Three.js,
   **HLSL** (The Book of Shaders), Rust, Cybersécurité, Python data (pandas → Polars/Spark), IA pour coder,
   **Clean code & design patterns** (Refactoring.Guru), **UI/UX** (les 12 lois principales de Laws of UX, Apple HIG, contraste WCAG). Chaque cours a des références gratuites.
 - **HLSL** (`runner.ts`, `hlslToGlsl`) : le shader de l'élève (`float4 main(float2 uv : TEXCOORD) : SV_Target`)

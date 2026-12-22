@@ -28,7 +28,7 @@ const BASED_ON: Record<string, Link> = {
   'ux-design': { title: 'Laws of UX + Apple Human Interface Guidelines', url: 'https://lawsofux.com/' },
   'clean-code': { title: 'Refactoring.Guru – Refactoring and design patterns', url: 'https://refactoring.guru/' },
   hlsl: { title: 'The Book of Shaders (in HLSL)', url: 'https://thebookofshaders.com/' },
-  python: { title: 'Codecademy – Learn Python (2017 edition)', url: 'https://www.codecademy.com/learn/learn-python' },
+  python: { title: 'Codecademy – Learn Python 3', url: 'https://www.codecademy.com/learn/learn-python-3' },
   javascript: { title: 'javascript.info – The Modern JavaScript Tutorial', url: 'https://fr.javascript.info/' },
   react: { title: 'react.dev – Apprendre React', url: 'https://fr.react.dev/learn' },
   threejs: { title: 'Discover three.js', url: 'https://discoverthreejs.com/book/' },
