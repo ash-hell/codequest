@@ -178,3 +178,14 @@ export function applySuggestion(code: string, from: number, cursor: number, s: S
   const next = code.slice(0, from) + clean + code.slice(cursor);
   return { code: next, cursor: from + (at === -1 ? clean.length : at) };
 }
+
+/** Spots classic beginner mistakes that tests only report indirectly, to explain them after a failed run. */
+export function commonMistake(lang: Lang, code: string): string | null {
+  if (lang !== 'python' && lang !== 'rust' && /["'][^"'\n]*\$\{[^}\n]*\}[^"'\n]*["']/.test(code)) {
+    return '${...} only works between backticks ( ` ), not quotes. Write `Hello ${name}` with the ` key, first in the bar below.';
+  }
+  if (lang === 'python' && /^\s*(def|for|if|elif|else|while|try|except|with)\b[^:\n]*$/m.test(code)) {
+    return 'In Python, a line starting with def, for, if, else, while… must end with a colon (:), and the next lines are indented.';
+  }
+  return null;
+}

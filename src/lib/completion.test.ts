@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applySuggestion, suggest } from './completion.ts';
+import { applySuggestion, commonMistake, suggest } from './completion.ts';
 
 test('a keyword expands into a snippet for each language', () => {
   const js = suggest('js', 'fo', 2);
@@ -31,4 +31,11 @@ test('applying a snippet keeps the indentation and places the cursor', () => {
   const r = applySuggestion(code, from, cursor, items[0]);
   assert.equal(r.code, 'function f() {\n  for (let i = 0; i < ; i++) {\n    \n  }\n}');
   assert.equal(r.code[r.cursor], ';'); // cursor right before ";", where the limit goes
+});
+
+test('classic mistakes are explained', () => {
+  assert.match(commonMistake('js', 'const m = "${name} is ${age}";') ?? '', /backticks/);
+  assert.equal(commonMistake('js', 'const m = `${name} is ${age}`;'), null);
+  assert.match(commonMistake('python', 'for x in items\n    print(x)') ?? '', /colon/);
+  assert.equal(commonMistake('python', 'for x in items:\n    print(x)'), null);
 });

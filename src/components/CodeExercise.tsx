@@ -2,7 +2,7 @@
 // a hint after one failed run, the solution after two. The code runs in an isolated page (lib/runner.ts).
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { applySuggestion, suggest } from '../lib/completion';
+import { applySuggestion, commonMistake, suggest } from '../lib/completion';
 import { sandboxHtml, TIMEOUT_MS } from '../lib/runner';
 import { inset, raised, themed, usePalette } from '../lib/theme';
 import type { CodeStep } from '../lib/types';
@@ -11,7 +11,7 @@ import { BigButton, Icon, mono, RichText } from './ui';
 
 const LANG = { js: 'JavaScript', jsx: 'React (JSX)', three: 'Three.js', python: 'Python', rust: 'Rust' };
 const TAB = '⇥';
-const JS_KEYS = [TAB, '{', '}', '(', ')', '[', ']', ';', '=', '=>', '"', "'", '`', '${', '<', '>', '.', ',', ':', '!', '&&', '||', '+', '-', '*', '/', '%'];
+const JS_KEYS = [TAB, '`', '${', '{', '}', '(', ')', '[', ']', ';', '=', '=>', '"', "'", '<', '>', '.', ',', ':', '!', '&&', '||', '+', '-', '*', '/', '%'];
 // symbols that are hard to reach on a phone keyboard, per language
 const KEYS: Record<CodeStep['lang'], string[]> = {
   js: JS_KEYS, jsx: JS_KEYS, three: JS_KEYS,
@@ -168,6 +168,12 @@ export function CodeExercise({ step, color, onSolved }: {
       {run && (
         <View style={s.output}>
           <HtmlView key={run.id} html={run.html} onMessage={onMessage} isolated />
+        </View>
+      )}
+      {!passed && fails >= 1 && commonMistake(step.lang, code) && (
+        <View style={[s.help, { flexDirection: 'row', gap: 8 }]}>
+          <Icon name="alert-circle-outline" size={20} color={p.danger} />
+          <Text style={[s.helpText, { flex: 1 }]}>{commonMistake(step.lang, code)}</Text>
         </View>
       )}
       {!passed && fails >= 1 && (
