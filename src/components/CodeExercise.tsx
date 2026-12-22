@@ -10,13 +10,14 @@ import type { CodeStep } from '../lib/types';
 import { HtmlView } from './HtmlView';
 import { BigButton, Icon, mono, RichText } from './ui';
 
-const LANG = { js: 'JavaScript', jsx: 'React (JSX)', three: 'Three.js', python: 'Python', rust: 'Rust' };
+const LANG = { js: 'JavaScript', jsx: 'React (JSX)', three: 'Three.js', python: 'Python', rust: 'Rust', hlsl: 'HLSL' };
 const TAB = '⇥';
 const JS_KEYS = [TAB, '`', '${', '{', '}', '(', ')', '[', ']', ';', '=', '=>', '"', "'", '<', '>', '.', ',', ':', '!', '&&', '||', '+', '-', '*', '/', '%'];
 // symbols that are hard to reach on a phone keyboard, per language
 const KEYS: Record<CodeStep['lang'], string[]> = {
   js: JS_KEYS, jsx: JS_KEYS, three: JS_KEYS,
   python: [TAB, '(', ')', '[', ']', '{', '}', ':', '=', '==', '"', "'", '.', ',', '<', '>', '#', '_', '+', '-', '*', '/', '%'],
+  hlsl: [TAB, '{', '}', '(', ')', ';', '.', ',', '=', '*', '+', '-', '/', '<', '>', ':', '?', '[', ']', '_'],
   rust: [TAB, '{', '}', '(', ')', ';', '&', '::', '->', '<', '>', '[', ']', '=', '"', '.', ',', ':', '!', '|', '_', '?', '*', '+', '-'],
 };
 
@@ -70,7 +71,7 @@ export function CodeExercise({ step, color, onSolved }: {
   }
 
   function insert(key: string) {
-    const text = key === TAB ? (step.lang === 'python' || step.lang === 'rust' ? '    ' : '  ') : key;
+    const text = key === TAB ? (step.lang === 'python' || step.lang === 'rust' || step.lang === 'hlsl' ? '    ' : '  ') : key;
     edit(code.slice(0, sel.start) + text + code.slice(sel.end), sel.start + text.length);
   }
 

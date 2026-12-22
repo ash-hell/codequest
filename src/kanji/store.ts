@@ -134,3 +134,19 @@ export async function importApkg(apkg: Uint8Array, onProgress?: (msg: string) =>
   });
   return { decks: usedDecks.size, cards: col.cards.length, media: mediaCount };
 }
+
+export type KanjiStats = { notes: number; known: number; mature: number; learning: number; fresh: number; due: number };
+
+/** Counts for the Stats tab. A note is known once one of its cards has graduated (review state), mature from 21 days of stability, like Anki. */
+export async function kanjiStats(now = Date.now()): Promise<KanjiStats> {
+  const d = await db();
+  const r = await d.getFirstAsync<KanjiStats>(`SELECT
+      COUNT(DISTINCT nid) AS notes,
+      COUNT(DISTINCT CASE WHEN state IN (2, 3) THEN nid END) AS known,
+      COUNT(DISTINCT CASE WHEN state = 2 AND json_extract(fsrs, '$.stability') >= 21 THEN nid END) AS mature,
+      COALESCE(SUM(state IN (1, 3)), 0) AS learning,
+      COALESCE(SUM(state = 0), 0) AS fresh,
+      COALESCE(SUM(state != 0 AND due <= ?), 0) AS due
+    FROM cards WHERE suspended = 0`, now);
+  return r ?? { notes: 0, known: 0, mature: 0, learning: 0, fresh: 0, due: 0 };
+}

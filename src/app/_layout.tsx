@@ -21,6 +21,7 @@ export default function Layout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="course/[id]" options={{ headerRight: () => <StatsBar /> }} />
         <Stack.Screen name="read/[id]" options={{ title: '' }} />
+        <Stack.Screen name="sheet/[id]" options={{ title: '' }} />
         <Stack.Screen name="courses/index" options={{ title: 'Courses' }} />
         <Stack.Screen name="courses/import" options={{ title: 'Import a course' }} />
         <Stack.Screen name="courses/[id]" options={{ title: 'Edit course' }} />

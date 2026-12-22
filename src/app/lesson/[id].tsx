@@ -7,7 +7,7 @@ import { CodeExercise } from '../../components/CodeExercise';
 import { BigButton, ChoiceExercise, CodeBlock, Icon, OrderExercise, ProgressBar, RichText } from '../../components/ui';
 import { normalizeAnswer } from '../../lib/course-import';
 import { useLesson } from '../../lib/course-store';
-import { currentStreak, DAILY_GOAL, doneToday, finishLesson } from '../../lib/progress-logic';
+import { currentStreak, DAILY_GOAL, doneToday, finishLesson, solveExercise } from '../../lib/progress-logic';
 import { updateProgress, useProgress } from '../../lib/progress';
 import { inset, raised, themed, usePalette } from '../../lib/theme';
 import type { Exercise, Step } from '../../lib/types';
@@ -173,6 +173,7 @@ export default function LessonScreen() {
               color={color}
               onSolved={(firstTry) => {
                 if (!firstTry) setMistakes((m) => m + 1);
+                updateProgress((st) => solveExercise(st, firstTry));
                 buzz(true);
                 setResult(true);
               }}

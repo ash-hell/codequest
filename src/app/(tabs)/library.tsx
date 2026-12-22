@@ -1,7 +1,8 @@
-// Library: every lesson's reading cards and worked solutions, readable any time.
+// Library: design pattern cheat sheets, then every lesson's reading cards and worked solutions, readable any time.
 import { router } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, Icon, safeIcon } from '../../components/ui';
+import { FAMILIES, SHEETS } from '../../courses/cheatsheets';
 import { useCourses } from '../../lib/course-store';
 import { themed, usePalette } from '../../lib/theme';
 
@@ -12,6 +13,7 @@ const useStyles = themed((p) => StyleSheet.create({
   unit: { fontSize: 13, fontWeight: '600', color: p.secondary, textTransform: 'uppercase', marginTop: 10 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: p.shadowDark },
   lesson: { flex: 1, fontSize: 17, color: p.text },
+  intent: { fontSize: 13, color: p.secondary },
 }));
 
 export default function Library() {
@@ -20,6 +22,31 @@ export default function Library() {
   const s = useStyles();
   return (
     <ScrollView contentContainerStyle={{ padding: 20, gap: 20 }}>
+      <Card style={{ gap: 6 }}>
+        <View style={s.head}>
+          <Icon name="albums" size={24} color={p.accent} />
+          <Text style={s.title}>Design patterns · cheat sheets</Text>
+        </View>
+        {FAMILIES.map((family) => (
+          <View key={family}>
+            <Text style={s.unit}>{family}</Text>
+            {SHEETS.filter((x) => x.family === family).map((sheet) => (
+              <Pressable
+                key={sheet.id}
+                onPress={() => router.push({ pathname: '/sheet/[id]', params: { id: sheet.id } })}
+                accessibilityRole="button"
+                style={s.row}
+              >
+                <View style={{ flex: 1, paddingVertical: 8 }}>
+                  <Text style={s.lesson}>{sheet.title}</Text>
+                  <Text style={s.intent} numberOfLines={1}>{sheet.intent}</Text>
+                </View>
+                <Icon name="chevron-forward" size={18} color={p.tertiary} />
+              </Pressable>
+            ))}
+          </View>
+        ))}
+      </Card>
       {courses.map((course) => (
         <Card key={course.id} style={{ gap: 6 }}>
           <View style={s.head}>

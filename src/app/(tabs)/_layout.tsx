@@ -32,6 +32,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => <Text style={{ color: color as string, fontSize: size - 4, fontWeight: '600' }}>漢</Text>,
         }}
       />
+      <Tabs.Screen name="stats" options={{ title: 'Stats', tabBarIcon: (t: TabIconProps) => <TabIcon name="stats-chart" {...t} /> }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: (t: TabIconProps) => <TabIcon name="settings" {...t} /> }} />
     </Tabs>
   );

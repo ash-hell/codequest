@@ -75,11 +75,22 @@ const RUST_SNIPPETS: Snippet[] = [
   ['use', 'use HashMap', 'use std::collections::HashMap;'],
 ];
 
+const HLSL_SNIPPETS: Snippet[] = [
+  ['float4', 'pixel shader', 'float4 main(float2 uv : TEXCOORD) : SV_Target\n{\n    $0\n}'],
+  ['float', 'function', 'float $0(float x)\n{\n    return x;\n}'],
+  ['for', 'for (int i…)', 'for (int i = 0; i < $0; i++)\n{\n    \n}'],
+  ['if', 'if', 'if ($0)\n{\n    \n}'],
+  ['return', 'return float4', 'return float4($0, 1);'],
+  ['static', 'static const', 'static const float $0 = '],
+];
+
 const KEYWORDS: Record<Lang, string[]> = {
   js: ['true', 'false', 'null', 'undefined', 'typeof', 'break', 'continue', 'Number', 'String', 'Object', 'Math', 'JSON', 'Promise', 'Array', 'setTimeout', 'setInterval', 'clearInterval'],
   jsx: [],
   three: ['THREE'],
   python: ['True', 'False', 'None', 'and', 'or', 'not', 'in', 'is', 'pass', 'break', 'continue', 'isinstance', 'list', 'dict', 'str', 'int', 'float', 'sum', 'sorted', 'enumerate', 'zip'],
+  hlsl: ['float', 'float2', 'float3', 'float4', 'float2x2', 'return', 'saturate', 'lerp', 'smoothstep', 'step', 'length', 'distance',
+    'dot', 'normalize', 'frac', 'floor', 'abs', 'sin', 'cos', 'pow', 'max', 'min', 'clamp', 'mul', 'fmod', 'atan2', 'static', 'const', 'TEXCOORD', 'SV_Target'],
   rust: ['mut', 'pub', 'self', 'Self', 'true', 'false', 'None', 'Vec', 'String', 'HashMap', 'Option', 'Result', 'i32', 'u32', 'u64', 'u8', 'f64', 'usize', 'bool', 'str'],
 };
 
@@ -120,6 +131,7 @@ const RUST_MEMBERS = [
   'unwrap()', 'unwrap_or($0)', 'to_string()', 'clone()', 'trim()', 'parse()', 'split_whitespace()', 'to_uppercase()',
   'entry($0)', 'or_insert($0)', 'contains($0)', 'insert($0)', 'abs()', 'map_err(|_| $0)', 'chars()', 'next()', 'is_err()',
 ];
+const HLSL_MEMBERS = ['x', 'y', 'z', 'w', 'xy', 'xyz', 'rgb', 'r', 'g', 'b', 'a'];
 const RUST_PATHS: Record<string, string[]> = {
   String: ['new()', 'from("$0")'],
   HashMap: ['new()'],
@@ -141,14 +153,14 @@ export function suggest(lang: Lang, code: string, cursor: number): { from: numbe
   if (access) {
     const owner = access[1] ?? '';
     const list = access[2] === '::' ? RUST_PATHS[owner] ?? []
-      : OBJECT_MEMBERS[owner] ?? (lang === 'python' ? PY_MEMBERS : lang === 'rust' ? RUST_MEMBERS
+      : OBJECT_MEMBERS[owner] ?? (lang === 'python' ? PY_MEMBERS : lang === 'rust' ? RUST_MEMBERS : lang === 'hlsl' ? HLSL_MEMBERS
         : lang === 'three' ? [...THREE_MEMBERS, ...JS_MEMBERS] : JS_MEMBERS);
     const items = list.filter((m) => starts(name(m))).map((m) => ({ label: name(m), insert: m, detail: m.replace('$0', '…') }));
     return { from, items: items.slice(0, 8) };
   }
   if (!word) return { from, items: [] };
 
-  const snippets = lang === 'python' ? PY_SNIPPETS : lang === 'rust' ? RUST_SNIPPETS
+  const snippets = lang === 'python' ? PY_SNIPPETS : lang === 'rust' ? RUST_SNIPPETS : lang === 'hlsl' ? HLSL_SNIPPETS
     : lang === 'jsx' ? [...JSX_SNIPPETS, ...JS_SNIPPETS] : JS_SNIPPETS;
   const keywords = lang === 'jsx' || lang === 'three' ? [...KEYWORDS.js, ...KEYWORDS[lang]] : KEYWORDS[lang];
   // names already in the code (variables, functions), except the word being typed

@@ -26,6 +26,8 @@ test('la série et l’objectif du jour', () => {
   assert.equal(currentStreak(s, noon + 3 * DAY), 0);
   assert.equal(finishLesson(s, 'js', 'd', 10, noon + 3 * DAY).streak, 1);
   assert.equal(s.xp, 30);
+  assert.equal(s.bestStreak, 2);
+  assert.deepEqual(Object.values(s.days), [2, 1]);
 });
 
 test('la leçon suivante est la première non faite', () => {
@@ -40,7 +42,7 @@ const codeSteps = courses.flatMap((c) => c.units.flatMap((u) => u.lessons.flatMa
 
 test('le contenu des cours est valide', () => {
   const seen = new Set<string>();
-  assert.equal(courses.length, 7);
+  assert.equal(courses.length, 10);
   for (const course of courses) {
     const file = course.id;
     assert.ok(course.basedOn, `${file}: cours source manquant`);
@@ -69,6 +71,8 @@ test('le contenu des cours est valide', () => {
           assert.equal(lesson.steps[n - 1].type, 'learn', `${where}: the concept card must come right before`);
           assert.equal((ex.prompt.match(/`/g) ?? []).length % 2, 0, `${where}: backtick non refermé`);
           if (ex.lang === 'rust') assert.ok(!ex.solution.includes('fn main'), `${where}: main est fourni par les tests`);
+        } else if (ex.type === 'input') {
+          assert.ok(ex.prompt && ex.explanation && ex.answers.length > 0, `${where}: prompt/explanation/answers missing`);
         } else {
           assert.equal(ex.type, 'order', `${where}: type inconnu`);
           assert.ok(ex.prompt && ex.explanation, `${where}: prompt/explanation manquant`);

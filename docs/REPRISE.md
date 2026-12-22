@@ -26,13 +26,24 @@ développeur payant, pas de Mac, pas de service payant).
   règles Apple HIG (police système, cibles ≥ 44 pt, contrastes, icônes Ionicons). Onglet **Settings** :
   thème Système / Clair / Sombre et **couleur d'accent** (9 couleurs système Apple) utilisée par tous les
   boutons ; la couleur propre à chaque cours ne sert plus qu'à son icône.
-- **Chaque exercice de code** (2 par leçon, 92 au total) est précédé d'une fiche `concept` qui explique la
+- **Chaque exercice de code** (2 par leçon, 138 au total) est précédé d'une fiche `concept` qui explique la
   syntaxe utilisée. L'éditeur a une **autocomplétion** façon IDE (`src/lib/completion.ts` : snippets de
   boucles/fonctions par langage, méthodes après un `.`, noms déjà présents dans le code) et une barre de
   symboles difficiles à taper.
-  7 cours : JavaScript, React, Three.js, Rust, Cybersécurité, Python data (pandas → Polars/Spark),
-  IA pour coder. Chaque cours a des références gratuites (MDN, react.dev, livre Rust, OWASP, PortSwigger,
-  pandas, Anthropic…).
+  10 cours : Python débutant (programme de Codecademy « Learn Python » 2017, en Python 3, avec ses projets
+  Tip Calculator, PygLatin, Taking a Vacation, Supermarket, Battleship…), JavaScript, React, Three.js,
+  **HLSL** (The Book of Shaders), Rust, Cybersécurité, Python data (pandas → Polars/Spark), IA pour coder,
+  **Clean code & design patterns** (Refactoring.Guru). Chaque cours a des références gratuites.
+- **HLSL** (`runner.ts`, `hlslToGlsl`) : le shader de l'élève (`float4 main(float2 uv : TEXCOORD) : SV_Target`)
+  est traduit en GLSL ES 1.0 (types, sémantiques, lerp/frac/saturate/fmod, `mul` inversé, entiers → floats),
+  dessiné en 100×100 avec WebGL ; les tests JS lisent `rgb(u, v)` et comparent avec `expectNear`.
+  Sous-ensemble : pas de textures, tableaux, casts, ni `float3 c = 0` (écrire le constructeur complet).
+  Vérification : `node scripts/check-hlsl.mjs` (Chrome + `npm i --no-save puppeteer-core`).
+- **Stats** (onglet) : `progress-logic.ts` garde `days` (leçons par jour), `bestStreak`, `solved`/`firstTry`
+  (exercices de code) ; kanji via `kanjiStats()` (`kanji/store.ts`) : notes connues (carte en révision),
+  mûres (stabilité FSRS ≥ 21 j), cartes en apprentissage et à revoir.
+- **Fiches récap** (Bibliothèque) : `src/courses/cheatsheets.ts` (SOLID, code smells, 14 patterns), écran
+  `src/app/sheet/[id].tsx`.
 - Onglet **Kanji** : révisions espacées comme **Anki Android**, import de paquets `.apkg` avec la progression.
   Doit marcher **aussi sur PC** (navigateur).
 - Plus tard : d'autres cours (C++, Docker, TypeScript, Swift), une app de géolocalisation.
@@ -65,9 +76,9 @@ SideStore compris**. Prévoir de regrouper les apps (ex. kanji dans CodeQuest).
 - Ce qui diffère téléphone / navigateur : `src/kanji/media(.web).ts` (fichiers / Cache Storage) et
   `src/components/HtmlView(.web).tsx` (WebView / iframe). `metro.config.js` ajoute les en-têtes COOP/COEP
   nécessaires à SQLite dans le navigateur.
-- `npm test` : 19 tests OK (dont l'import de cours) (progression, contenu des 7 cours, **les 64 exercices JS/JSX/Three.js : solution qui
+- `npm test` : 23 tests OK (progression, contenu des 10 cours, traduction HLSL, **les 76 exercices JS/JSX/Three.js : solution qui
   passe, départ qui échoue**, autocomplétion, rendu Anki, import, ordre de révision, protobuf, correctif WAL).
-  `node scripts/check-solutions.mjs` : les 28 exercices Python (pandas local) et Rust (playground) OK.
+  `node scripts/check-solutions.mjs` : les 48 exercices Python (pandas local) et Rust (playground) OK ; `check-hlsl.mjs` : les 14 HLSL OK.
   `npx expo lint` et `npx tsc --noEmit` sans erreur.
 - **Testé dans Chrome** : un exercice par langage (JS, React, Three.js, cyber, Rust, Python) : départ en échec →
   indice → solution → réussite ; captures en thème clair et sombre ; suggestions d'autocomplétion affichées. Bibliothèque et écran de cours OK. Les 51 liens de chapitres répondent. `npx tsc --noEmit` OK ; bundles web, Android et iOS OK.

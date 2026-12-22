@@ -38,8 +38,8 @@ export type Step =
 /** Exercice où l'on écrit du code (format Codecademy), exécuté puis vérifié par des tests (voir lib/runner.ts). */
 export type CodeStep = {
   type: 'code';
-  /** js = JavaScript ; jsx = JavaScript + JSX (mini React) ; three = JavaScript + Three.js. */
-  lang: 'js' | 'jsx' | 'three' | 'python' | 'rust';
+  /** js = JavaScript ; jsx = JavaScript + JSX (mini React) ; three = JavaScript + Three.js ; hlsl = pixel shader, tests in JS read pixels with rgb(u, v) and compare with expectNear. */
+  lang: 'js' | 'jsx' | 'three' | 'python' | 'rust' | 'hlsl';
   /** Consigne (même mise en forme que le texte des fiches). */
   prompt: string;
   /** Code de départ affiché dans l'éditeur. */

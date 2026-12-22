@@ -41,7 +41,17 @@ const RUST_RULES: Rule[] = [
   [/error(\[E\d+\])?:/, () => 'The compiler refused the code. Read the first “error” line and the line number after “-->”.'],
 ];
 
-const RULES: Record<CodeStep['lang'], Rule[]> = { js: JS_RULES, jsx: JS_RULES, three: JS_RULES, python: PY_RULES, rust: RUST_RULES };
+const HLSL_RULES: Rule[] = [
+  [/No main function/, () => 'The shader needs an entry point: float4 main(float2 uv : TEXCOORD) : SV_Target { … return float4(r, g, b, 1); }'],
+  [/'(\w+)' : undeclared identifier/, (m) => `\`${m[1]}\` does not exist here: check its spelling, or declare it (float3 ${m[1]} = …;) before this line.`],
+  [/'(\w+)' : no matching overloaded function/, (m) => `${m[1]}() does not accept these arguments: check how many there are and their types (float, float2, float3…).`],
+  [/cannot convert|wrong operand types|assign/, () => 'Two types do not match (for example float3 and float4, or a number given to a float3). Write the full constructor: float3(0, 0, 0), or take the right components with .xyz / .rgb.'],
+  [/function does not return|missing return|Missing return/, () => 'Every path of the function must end with return.'],
+  [/syntax error/, () => 'The shader cannot be read: a ; at the end of a line, a parenthesis or a brace is probably missing. Check the line given in red.'],
+  [/WebGL is not available/, () => 'This device cannot draw shaders (WebGL is off). Try another browser or the phone app.'],
+];
+
+const RULES: Record<CodeStep['lang'], Rule[]> = { js: JS_RULES, jsx: JS_RULES, three: JS_RULES, python: PY_RULES, rust: RUST_RULES, hlsl: HLSL_RULES };
 
 /** One or two sentences about the most important problem in the output, or null if all went well. */
 export function explainFailure(lang: CodeStep['lang'], lines: OutputLine[]): string | null {

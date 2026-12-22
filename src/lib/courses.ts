@@ -7,6 +7,9 @@ import rust from '../courses/rust.ts';
 import cybersecurity from '../courses/cybersecurity.ts';
 import pythonData from '../courses/python-data.ts';
 import aiCode from '../courses/ai-code.ts';
+import python from '../courses/python.ts';
+import hlsl from '../courses/hlsl.ts';
+import cleanCode from '../courses/clean-code.ts';
 import jsPractice from '../courses/practice/javascript.ts';
 import reactPractice from '../courses/practice/react.ts';
 import threePractice from '../courses/practice/threejs.ts';
@@ -14,9 +17,15 @@ import rustPractice from '../courses/practice/rust.ts';
 import cyberPractice from '../courses/practice/cybersecurity.ts';
 import pyPractice from '../courses/practice/python-data.ts';
 import aiPractice from '../courses/practice/ai-code.ts';
+import pyBasicsPractice from '../courses/practice/python.ts';
+import hlslPractice from '../courses/practice/hlsl.ts';
+import cleanPractice from '../courses/practice/clean-code.ts';
 
 // Le cours célèbre dont chaque cours reprend le programme.
 const BASED_ON: Record<string, Link> = {
+  'clean-code': { title: 'Refactoring.Guru – Refactoring and design patterns', url: 'https://refactoring.guru/' },
+  hlsl: { title: 'The Book of Shaders (in HLSL)', url: 'https://thebookofshaders.com/' },
+  python: { title: 'Codecademy – Learn Python (2017 edition)', url: 'https://www.codecademy.com/learn/learn-python' },
   javascript: { title: 'javascript.info – The Modern JavaScript Tutorial', url: 'https://fr.javascript.info/' },
   react: { title: 'react.dev – Apprendre React', url: 'https://fr.react.dev/learn' },
   threejs: { title: 'Discover three.js', url: 'https://discoverthreejs.com/book/' },
@@ -53,6 +62,9 @@ export const builtInCourses: Course[] = [
   withPractice(cybersecurity, cyberPractice),
   withPractice(pythonData, pyPractice),
   withPractice(aiCode, aiPractice),
+  withPractice(python, pyBasicsPractice),
+  withPractice(hlsl, hlslPractice),
+  withPractice(cleanCode, cleanPractice),
 ].sort((a, b) => a.order - b.order);
 
 export const lessonsOf = (course: Course) => course.units.flatMap((u) => u.lessons);
