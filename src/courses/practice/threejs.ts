@@ -369,4 +369,242 @@ check(html.includes('<mesh position="5,0,0"><sphereGeometry args="0.6"></sphereG
       },
     ],
   },
+  'three-1-4': {
+    source: { title: 'Discover three.js – Making Our Scenes Responsive', url: BOOK + 'responsive-design/' },
+    practice: [
+      {
+        type: 'code', lang: 'three',
+        prompt: `Write \`setSize(camera, renderer, width, height, devicePixelRatio)\` for a resizer:
+
+- update the camera's aspect **and** its projection matrix;
+- \`renderer.setSize(width, height)\`;
+- \`renderer.setPixelRatio(...)\` with the device ratio, **capped at 2**.${NOTE}`,
+        starter: `function setSize(camera, renderer, width, height, devicePixelRatio) {
+  camera.aspect = width / height;
+}
+`,
+        tests: `const calls = [];
+const renderer = { setSize: (w, h) => calls.push(["size", w, h]), setPixelRatio: (r) => calls.push(["ratio", r]) };
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+const before = camera.projectionMatrix.elements[0];
+setSize(camera, renderer, 800, 400, 3);
+expect(camera.aspect, 2, "aspect = 800 / 400");
+check(camera.projectionMatrix.elements[0] !== before, "the projection matrix was updated");
+expect(calls, [["size", 800, 400], ["ratio", 2]], "renderer resized, ratio capped at 2");`,
+        concept: { title: 'Projection and pixel ratio', text: 'After changing `aspect` (or fov, near, far), call `camera.updateProjectionMatrix()`. `Math.min(ratio, 2)` keeps phones sharp without rendering 9 times more pixels at ratio 3.', code: 'camera.fov = 50;\ncamera.updateProjectionMatrix();\nrenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));' },
+        hint: 'camera.updateProjectionMatrix(); renderer.setSize(width, height); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));',
+        solution: `function setSize(camera, renderer, width, height, devicePixelRatio) {
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(width, height);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+}`,
+        explanation: 'Taking the renderer as a parameter (instead of creating it inside) is also what makes this function testable with a fake renderer.',
+      },
+    ],
+  },
+  'three-1-5': {
+    source: { title: 'Discover three.js – Introducing Textures', url: BOOK + 'textures-intro/' },
+    practice: [
+      {
+        type: 'code', lang: 'three',
+        prompt: `Build a texture without any image file:
+
+- \`checker\`: a 2 × 2 \`THREE.DataTexture\` (RGBA bytes in a \`Uint8Array\`): white, black on the first row, black, white on the second; set \`needsUpdate = true\`;
+- make it **repeat** 8 times in both directions;
+- \`floor\`: a 10 × 10 \`PlaneGeometry\` mesh with a \`MeshStandardMaterial\` using the texture as its \`map\`.${NOTE}`,
+        starter: `const scene = new THREE.Scene();
+
+const checker = null;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial());
+scene.add(floor);
+`,
+        tests: `check(checker instanceof THREE.DataTexture, "checker is a DataTexture");
+expect([checker.image.width, checker.image.height], [2, 2], "2 × 2 pixels");
+expect(Array.from(checker.image.data.slice(0, 8)), [255, 255, 255, 255, 0, 0, 0, 255], "first row: white then black");
+check(checker.wrapS === THREE.RepeatWrapping && checker.wrapT === THREE.RepeatWrapping, "repeat wrapping on both axes");
+expect([checker.repeat.x, checker.repeat.y], [8, 8], "repeated 8 times");
+check(floor.material.map === checker, "the floor material uses the texture");`,
+        concept: { title: 'Texture data and repetition', text: 'A `DataTexture(data, width, height)` reads 4 bytes per pixel (red, green, blue, alpha, 0 to 255), row by row. `wrapS`/`wrapT = THREE.RepeatWrapping` with `repeat.set(x, y)` tiles it across the surface.', code: 'const data = new Uint8Array([255, 0, 0, 255]);   // one red pixel\nconst red = new THREE.DataTexture(data, 1, 1);\nred.needsUpdate = true;\nred.wrapS = red.wrapT = THREE.RepeatWrapping;' },
+        hint: 'new Uint8Array([255,255,255,255, 0,0,0,255, 0,0,0,255, 255,255,255,255]); new THREE.DataTexture(data, 2, 2); checker.needsUpdate = true; checker.wrapS = checker.wrapT = THREE.RepeatWrapping; checker.repeat.set(8, 8); new THREE.MeshStandardMaterial({ map: checker })',
+        solution: `const scene = new THREE.Scene();
+
+const W = 255, B = 0;
+const data = new Uint8Array([
+  W, W, W, 255,  B, B, B, 255,
+  B, B, B, 255,  W, W, W, 255,
+]);
+const checker = new THREE.DataTexture(data, 2, 2);
+checker.needsUpdate = true;
+checker.wrapS = checker.wrapT = THREE.RepeatWrapping;
+checker.repeat.set(8, 8);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ map: checker }));
+scene.add(floor);`,
+        explanation: 'With a tiny texture, set magFilter = THREE.NearestFilter to keep sharp squares instead of a blur.',
+      },
+    ],
+  },
+  'three-1-6': {
+    source: { title: 'Discover three.js – Built-In Geometries', url: BOOK + 'built-in-geometries/' },
+    practice: [
+      {
+        type: 'code', lang: 'three',
+        prompt: `Build a toy \`rocket\` (a \`Group\`, added to \`scene\`) from built-in geometries:
+
+- \`body\`: a cylinder of radius 0.5 and height 2, centered at the origin;
+- \`nose\`: a cone of radius 0.5 and height 1, sitting on top (its center at \`y = 1.5\`);
+- three \`fins\`: thin boxes **sharing one geometry and one material**, at \`y = -0.8\`.${NOTE}`,
+        starter: `const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight("white", "grey", 3));
+const metal = new THREE.MeshStandardMaterial({ color: "silver", metalness: 1, roughness: 0.3 });
+
+const rocket = new THREE.Group();
+scene.add(rocket);
+`,
+        tests: `check(rocket.parent === scene, "the rocket is in the scene");
+check(body.geometry instanceof THREE.CylinderGeometry && body.geometry.parameters.height === 2, "body: a cylinder 2 high");
+check(nose.geometry instanceof THREE.ConeGeometry || (nose.geometry instanceof THREE.CylinderGeometry && nose.geometry.parameters.radiusTop === 0), "nose: a cone");
+expect(nose.position.y, 1.5, "the nose sits on the body");
+expect(fins.length, 3, "three fins");
+check(fins.every((f) => f.geometry === fins[0].geometry && f.material === fins[0].material && f.parent === rocket), "fins share geometry and material");
+check(fins.every((f) => f.position.y === -0.8), "fins at the bottom");
+expect(rocket.children.length, 5, "body + nose + 3 fins in the group");`,
+        concept: { title: 'Shared parts', text: 'Create **one** geometry and **one** material for identical parts, and as many meshes as needed, each with its own position and rotation. A cylinder is centered on its height: a part of height h on top of a body of height H goes at `H / 2 + h / 2`.', code: 'const legGeometry = new THREE.BoxGeometry(0.1, 1, 0.1);\nconst legs = [0, 1, 2, 3].map((i) => {\n  const leg = new THREE.Mesh(legGeometry, wood);\n  leg.position.x = i;\n  return leg;\n});' },
+        hint: 'const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2), metal); const nose = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1), metal); nose.position.y = 1.5; const finGeometry = new THREE.BoxGeometry(0.05, 0.6, 0.6); const fins = [0, 1, 2].map((i) => { … rotation.y = i * 2 * Math.PI / 3 … }); rocket.add(body, nose, ...fins);',
+        solution: `const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight("white", "grey", 3));
+const metal = new THREE.MeshStandardMaterial({ color: "silver", metalness: 1, roughness: 0.3 });
+
+const rocket = new THREE.Group();
+scene.add(rocket);
+
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2, 24), metal);
+const nose = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1, 24), metal);
+nose.position.y = 1.5;
+
+const finGeometry = new THREE.BoxGeometry(0.05, 0.6, 0.6);
+finGeometry.translate(0, 0, 0.6);   // push the fin out from the center
+const fins = [0, 1, 2].map((i) => {
+  const fin = new THREE.Mesh(finGeometry, metal);
+  fin.position.y = -0.8;
+  fin.rotation.y = (i * 2 * Math.PI) / 3;
+  return fin;
+});
+
+rocket.add(body, nose, ...fins);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+camera.position.set(4, 2, 6);
+camera.lookAt(0, 0, 0);`,
+        explanation: 'translate() moves the geometry once, so rotating each fin around y spreads them around the body.',
+      },
+      {
+        type: 'code', lang: 'three',
+        prompt: `More segments mean rounder shapes but more triangles. Write \`triangleCount(geometry)\`: if the geometry has an \`index\`, it is \`index.count / 3\`; otherwise \`attributes.position.count / 3\`.${NOTE}`,
+        starter: `function triangleCount(geometry) {
+  return geometry.attributes.position.count;
+}
+`,
+        tests: `expect(triangleCount(new THREE.BoxGeometry()), 12, "a box: 6 faces × 2 triangles");
+expect(triangleCount(new THREE.PlaneGeometry(1, 1, 2, 2)), 8, "a 2 × 2 plane");
+expect(triangleCount(new THREE.BoxGeometry().toNonIndexed()), 12, "non-indexed box");
+check(triangleCount(new THREE.SphereGeometry(1, 64, 32)) > triangleCount(new THREE.SphereGeometry(1, 8, 6)), "more segments, more triangles");`,
+        concept: { title: 'BufferGeometry', text: 'A geometry stores vertex data in **attributes** (`position`, `normal`, `uv`). An **index** lists which vertices form each triangle, so shared corners are stored once; without an index, every 3 consecutive vertices form a triangle.', code: 'const g = new THREE.BoxGeometry();\ng.attributes.position.count;   // 24 vertices\ng.index.count;                 // 36 indices = 12 triangles' },
+        hint: 'return geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;',
+        solution: `function triangleCount(geometry) {
+  return geometry.index
+    ? geometry.index.count / 3
+    : geometry.attributes.position.count / 3;
+}`,
+        explanation: 'renderer.info.render.triangles reports the same thing for a whole frame: a handy budget to watch on phones.',
+      },
+    ],
+  },
+  'three-2-4': {
+    source: { title: 'Discover three.js – Load 3D Models in glTF Format', url: BOOK + 'load-models/' },
+    practice: [
+      {
+        type: 'code', lang: 'three',
+        prompt: `A loaded model is a tree of objects. Write:
+
+- \`prepareModel(model)\`: turns on \`castShadow\` **and** \`receiveShadow\` on every mesh inside it (at any depth), and returns how many meshes it found;
+- \`findPart(model, name)\`: the object with that name, or \`null\`.${NOTE}`,
+        starter: `function prepareModel(model) {
+  model.castShadow = true;
+  return model.children.length;
+}
+
+function findPart(model, name) {
+  return null;
+}
+`,
+        tests: `const box = () => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+const model = new THREE.Group();
+const chassis = new THREE.Group();
+chassis.name = "Chassis";
+const wheel = box();
+wheel.name = "Wheel_FL";
+chassis.add(box(), wheel);
+model.add(chassis, box());
+expect(prepareModel(model), 3, "three meshes found at all depths");
+check(wheel.castShadow && wheel.receiveShadow, "nested meshes cast and receive shadows");
+check(findPart(model, "Wheel_FL") === wheel, "findPart finds the wheel");
+expect(findPart(model, "Exhaust"), null, "missing part: null");`,
+        concept: { title: 'traverse and getObjectByName', text: '`object.traverse(fn)` calls `fn` on the object and **all** its descendants. `child.isMesh` identifies meshes. `object.getObjectByName(name)` searches the whole tree and returns `undefined` if nothing matches.', code: 'let lights = 0;\nscene.traverse((obj) => {\n  if (obj.isLight) lights++;\n});\nconst door = house.getObjectByName("Door");' },
+        hint: 'let count = 0; model.traverse((child) => { if (child.isMesh) { child.castShadow = child.receiveShadow = true; count++; } }); return count; — findPart: return model.getObjectByName(name) ?? null;',
+        solution: `function prepareModel(model) {
+  let count = 0;
+  model.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      count++;
+    }
+  });
+  return count;
+}
+
+function findPart(model, name) {
+  return model.getObjectByName(name) ?? null;
+}`,
+        explanation: 'Names come from the 3D software: agree on them with whoever makes the models, they become your API.',
+      },
+    ],
+  },
+  'three-2-5': {
+    source: { title: 'Discover three.js – The three.js Animation System', url: BOOK + 'animation-system/' },
+    practice: [
+      {
+        type: 'code', lang: 'three',
+        prompt: `Animate a ball without any 3D software:
+
+- \`bounceClip\`: an \`AnimationClip\` named \`"bounce"\` with one \`VectorKeyframeTrack\` on \`.position\`: at 0 s \`(0, 0, 0)\`, at 0.5 s \`(0, 2, 0)\`, at 1 s back to \`(0, 0, 0)\`;
+- \`mixer\`: an \`AnimationMixer\` for \`ball\`, playing the clip.${NOTE}`,
+        starter: `const scene = new THREE.Scene();
+const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3), new THREE.MeshNormalMaterial());
+scene.add(ball);
+`,
+        tests: `check(bounceClip instanceof THREE.AnimationClip && bounceClip.name === "bounce", "a clip named bounce");
+expect(bounceClip.duration, 1, "lasts 1 second");
+check(bounceClip.tracks[0] instanceof THREE.VectorKeyframeTrack && bounceClip.tracks[0].name === ".position", "one position track");
+mixer.update(0.5);
+check(Math.abs(ball.position.y - 2) < 1e-6, "after 0.5 s the ball is at the top");
+mixer.update(0.25);
+check(Math.abs(ball.position.y - 1) < 1e-6, "after 0.75 s it is halfway down");`,
+        concept: { title: 'Track → clip → mixer', text: '`new THREE.VectorKeyframeTrack(".position", times, values)` takes one time per keyframe and 3 values per time. `new THREE.AnimationClip(name, -1, [track])` computes the duration from the tracks. `mixer.clipAction(clip).play()` starts it; `mixer.update(delta)` advances time.', code: 'const track = new THREE.NumberKeyframeTrack(".material.opacity", [0, 1], [1, 0]);\nconst fade = new THREE.AnimationClip("fade", -1, [track]);\nconst mixer = new THREE.AnimationMixer(mesh);\nmixer.clipAction(fade).play();' },
+        hint: 'const track = new THREE.VectorKeyframeTrack(".position", [0, 0.5, 1], [0, 0, 0, 0, 2, 0, 0, 0, 0]); const bounceClip = new THREE.AnimationClip("bounce", -1, [track]); const mixer = new THREE.AnimationMixer(ball); mixer.clipAction(bounceClip).play();',
+        solution: `const scene = new THREE.Scene();
+const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3), new THREE.MeshNormalMaterial());
+scene.add(ball);
+
+const track = new THREE.VectorKeyframeTrack(".position", [0, 0.5, 1], [0, 0, 0, 0, 2, 0, 0, 0, 0]);
+const bounceClip = new THREE.AnimationClip("bounce", -1, [track]);
+
+const mixer = new THREE.AnimationMixer(ball);
+mixer.clipAction(bounceClip).play();
+ball.tick = (delta) => mixer.update(delta);`,
+        explanation: 'Values between keyframes are interpolated linearly by default: a real bounce would add keyframes, or ease with InterpolateSmooth.',
+      },
+    ],
+  },
 } satisfies Practice;
