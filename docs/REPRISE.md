@@ -30,10 +30,10 @@ développeur payant, pas de Mac, pas de service payant).
   syntaxe utilisée. L'éditeur a une **autocomplétion** façon IDE (`src/lib/completion.ts` : snippets de
   boucles/fonctions par langage, méthodes après un `.`, noms déjà présents dans le code) et une barre de
   symboles difficiles à taper.
-  10 cours : Python débutant (programme de Codecademy « Learn Python » 2017, en Python 3, avec ses projets
+  11 cours : Python débutant (programme de Codecademy « Learn Python » 2017, en Python 3, avec ses projets
   Tip Calculator, PygLatin, Taking a Vacation, Supermarket, Battleship…), JavaScript, React, Three.js,
   **HLSL** (The Book of Shaders), Rust, Cybersécurité, Python data (pandas → Polars/Spark), IA pour coder,
-  **Clean code & design patterns** (Refactoring.Guru). Chaque cours a des références gratuites.
+  **Clean code & design patterns** (Refactoring.Guru), **UI/UX** (les 12 lois principales de Laws of UX, Apple HIG, contraste WCAG). Chaque cours a des références gratuites.
 - **HLSL** (`runner.ts`, `hlslToGlsl`) : le shader de l'élève (`float4 main(float2 uv : TEXCOORD) : SV_Target`)
   est traduit en GLSL ES 1.0 (types, sémantiques, lerp/frac/saturate/fmod, `mul` inversé, entiers → floats),
   dessiné en 100×100 avec WebGL ; les tests JS lisent `rgb(u, v)` et comparent avec `expectNear`.
@@ -76,7 +76,7 @@ SideStore compris**. Prévoir de regrouper les apps (ex. kanji dans CodeQuest).
 - Ce qui diffère téléphone / navigateur : `src/kanji/media(.web).ts` (fichiers / Cache Storage) et
   `src/components/HtmlView(.web).tsx` (WebView / iframe). `metro.config.js` ajoute les en-têtes COOP/COEP
   nécessaires à SQLite dans le navigateur.
-- `npm test` : 23 tests OK (progression, contenu des 10 cours, traduction HLSL, **les 76 exercices JS/JSX/Three.js : solution qui
+- `npm test` : 23 tests OK (progression, contenu des 11 cours, traduction HLSL, **les 81 exercices JS/JSX/Three.js : solution qui
   passe, départ qui échoue**, autocomplétion, rendu Anki, import, ordre de révision, protobuf, correctif WAL).
   `node scripts/check-solutions.mjs` : les 48 exercices Python (pandas local) et Rust (playground) OK ; `check-hlsl.mjs` : les 14 HLSL OK.
   `npx expo lint` et `npx tsc --noEmit` sans erreur.

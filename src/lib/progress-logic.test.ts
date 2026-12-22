@@ -42,7 +42,7 @@ const codeSteps = courses.flatMap((c) => c.units.flatMap((u) => u.lessons.flatMa
 
 test('le contenu des cours est valide', () => {
   const seen = new Set<string>();
-  assert.equal(courses.length, 10);
+  assert.equal(courses.length, 11);
   for (const course of courses) {
     const file = course.id;
     assert.ok(course.basedOn, `${file}: cours source manquant`);

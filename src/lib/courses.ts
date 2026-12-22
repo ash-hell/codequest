@@ -10,6 +10,7 @@ import aiCode from '../courses/ai-code.ts';
 import python from '../courses/python.ts';
 import hlsl from '../courses/hlsl.ts';
 import cleanCode from '../courses/clean-code.ts';
+import uxDesign from '../courses/ux-design.ts';
 import jsPractice from '../courses/practice/javascript.ts';
 import reactPractice from '../courses/practice/react.ts';
 import threePractice from '../courses/practice/threejs.ts';
@@ -20,9 +21,11 @@ import aiPractice from '../courses/practice/ai-code.ts';
 import pyBasicsPractice from '../courses/practice/python.ts';
 import hlslPractice from '../courses/practice/hlsl.ts';
 import cleanPractice from '../courses/practice/clean-code.ts';
+import uxPractice from '../courses/practice/ux-design.ts';
 
 // Le cours célèbre dont chaque cours reprend le programme.
 const BASED_ON: Record<string, Link> = {
+  'ux-design': { title: 'Laws of UX + Apple Human Interface Guidelines', url: 'https://lawsofux.com/' },
   'clean-code': { title: 'Refactoring.Guru – Refactoring and design patterns', url: 'https://refactoring.guru/' },
   hlsl: { title: 'The Book of Shaders (in HLSL)', url: 'https://thebookofshaders.com/' },
   python: { title: 'Codecademy – Learn Python (2017 edition)', url: 'https://www.codecademy.com/learn/learn-python' },
@@ -65,6 +68,7 @@ export const builtInCourses: Course[] = [
   withPractice(python, pyBasicsPractice),
   withPractice(hlsl, hlslPractice),
   withPractice(cleanCode, cleanPractice),
+  withPractice(uxDesign, uxPractice),
 ].sort((a, b) => a.order - b.order);
 
 export const lessonsOf = (course: Course) => course.units.flatMap((u) => u.lessons);
