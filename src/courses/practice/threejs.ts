@@ -23,7 +23,7 @@ export default {
 check(scene.background && scene.background.equals(new THREE.Color("skyblue")), "sky blue background");
 check(camera instanceof THREE.PerspectiveCamera && camera.fov === 75, "perspective camera, fov 75");
 check(camera.near === 0.1 && camera.far === 100, "near 0.1 and far 100");
-check(camera.position.z === 5, "camera at z = 5");`,
+expect(camera.position.z, 5, "camera at z = 5");`,
         concept: { title: 'Creating a scene and a camera', text: '`new THREE.Scene()` creates an empty world; `scene.background` sets its color. `new THREE.PerspectiveCamera(fov, aspect, near, far)` creates the eye. Objects and cameras start at the origin `(0, 0, 0)`, so move the camera back along z.', code: 'const scene = new THREE.Scene();\nscene.background = new THREE.Color("black");\nconst camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 1000);\ncamera.position.z = 10;' },
         hint: 'new THREE.Scene(), then scene.background = new THREE.Color("skyblue"). Camera: new THREE.PerspectiveCamera(75, 1, 0.1, 100), then camera.position.z = 5.',
         solution: `const scene = new THREE.Scene();
@@ -45,7 +45,7 @@ let applied = false;
 const original = camera.updateProjectionMatrix;
 camera.updateProjectionMatrix = function () { applied = true; return original.call(this); };
 resize(camera, 800, 400);
-check(camera.aspect === 2, "aspect = 800 / 400 = 2");
+expect(camera.aspect, 2, "aspect = 800 / 400 = 2");
 check(applied, "the change is applied with updateProjectionMatrix()");`,
         concept: { title: 'Updating the camera', text: 'A camera turns its settings (`fov`, `aspect`, `near`, `far`) into a **projection matrix**. After changing one of them, call `camera.updateProjectionMatrix()`, otherwise nothing changes on screen.', code: 'camera.fov = 60;\ncamera.updateProjectionMatrix();' },
         hint: 'Add camera.updateProjectionMatrix(); after setting the aspect.',
@@ -74,7 +74,7 @@ check(applied, "the change is applied with updateProjectionMatrix()");`,
         tests: `check(cube instanceof THREE.Mesh, "cube is a Mesh");
 check(cube.geometry instanceof THREE.BoxGeometry, "geometry: BoxGeometry");
 check(cube.material instanceof THREE.MeshNormalMaterial, "material: MeshNormalMaterial");
-check(cube.position.x === 1.5, "position x = 1.5");
+expect(cube.position.x, 1.5, "position x = 1.5");
 check(Math.abs(cube.rotation.y - Math.PI / 4) < 1e-9, "rotation y = π/4");
 check(scene.children.includes(cube), "the cube is in the scene");`,
         concept: { title: 'Mesh, position, rotation', text: '`new THREE.Mesh(geometry, material)` creates a visible object. `mesh.position.x` moves it, `mesh.rotation.y` turns it (in radians: `Math.PI` is half a turn). `scene.add(mesh)` makes it part of the scene.', code: 'const ball = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshNormalMaterial());\nball.position.x = -2;\nball.rotation.y = Math.PI / 2;\nscene.add(ball);' },
@@ -104,8 +104,8 @@ makeRow(scene, 3);
 const row = makeRow(s, 4);
 check(Array.isArray(row) && row.length === 4, "4 cubes returned");
 check(row.every((c) => c instanceof THREE.Mesh && s.children.includes(c)), "every cube is in the scene");
-check(row.map((c) => c.position.x).join() === "0,2,4,6", "x = 0, 2, 4, 6");
-check(row[0].geometry === row[3].geometry, "one shared geometry");`,
+expect(row.map((c) => c.position.x).join(), "0,2,4,6", "x = 0, 2, 4, 6");
+expect(row[0].geometry, row[3].geometry, "one shared geometry");`,
         concept: { title: 'Creating objects in a loop', text: 'A `for` loop can create many meshes. Reusing **one** geometry and **one** material for all of them saves memory: only the position changes.', code: 'const geo = new THREE.SphereGeometry(0.5);\nconst mat = new THREE.MeshNormalMaterial();\nfor (let i = 0; i < 5; i++) {\n  const ball = new THREE.Mesh(geo, mat);\n  ball.position.y = i;\n  scene.add(ball);\n}' },
         hint: 'Create geo and mat once before the loop; inside: const c = new THREE.Mesh(geo, mat); c.position.x = i * 2; scene.add(c); cubes.push(c);',
         solution: `const scene = new THREE.Scene();
@@ -228,10 +228,10 @@ const lamp = new THREE.PointLight("white", 10);
 const ball = new THREE.Mesh(new THREE.SphereGeometry(), new THREE.MeshStandardMaterial());
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial());
 enableShadows(renderer, lamp, ball, floor);
-check(renderer.shadowMap.enabled === true, "renderer.shadowMap.enabled");
+expect(renderer.shadowMap.enabled, true, "renderer.shadowMap.enabled");
 check(lamp.castShadow === true && ball.castShadow === true, "lamp and ball cast shadows");
-check(floor.receiveShadow === true, "the floor receives shadows");
-check(floor.castShadow === false, "the floor does not need to cast any");`,
+expect(floor.receiveShadow, true, "the floor receives shadows");
+expect(floor.castShadow, false, "the floor does not need to cast any");`,
         concept: { title: 'Shadows: four switches', text: 'Shadows are expensive, so they are off by default. You enable them on the **renderer** (`renderer.shadowMap.enabled = true`), on the **light** (`castShadow`), on objects that **cast** them (`castShadow`) and on those that **receive** them (`receiveShadow`).', code: 'renderer.shadowMap.enabled = true;\nsun.castShadow = true;\ntree.castShadow = true;\nground.receiveShadow = true;' },
         hint: 'renderer.shadowMap.enabled = true; ball.castShadow = true; floor.receiveShadow = true; in addition to the lamp.',
         solution: `function enableShadows(renderer, lamp, ball, floor) {
@@ -264,7 +264,7 @@ const material = new THREE.MeshNormalMaterial();
 `,
         tests: `check(car instanceof THREE.Group && car.parent === scene, "car is a group in the scene");
 check(body.parent === car && wheel.parent === car, "body and wheel are in the group");
-check(car.position.x === 3, "the car is at x = 3");
+expect(car.position.x, 3, "the car is at x = 3");
 const p = wheel.getWorldPosition(new THREE.Vector3());
 check(Math.abs(p.x - 3.7) < 1e-9, "the wheel is at x = 3.7 in the world");`,
         concept: { title: 'Groups and local positions', text: '`new THREE.Group()` is an invisible container. Children added with `group.add(child)` have positions **relative to the group**: moving the group moves them all. `getWorldPosition(vector)` gives a child\'s final position.', code: 'const robot = new THREE.Group();\nrobot.add(head, arm);\narm.position.set(1, 0, 0); // relative to robot\nrobot.position.y = 2;      // moves head and arm' },

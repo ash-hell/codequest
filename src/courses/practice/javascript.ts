@@ -16,8 +16,8 @@ export default {
 - a constant \`message\` built with a template literal from both: \`"Ada is 36"\`.`,
         starter: `// Write your code here\n`,
         tests: `check(name === "Ada", 'name is "Ada"');
-check(age === 36, "age is 36");
-check(message === "Ada is 36", 'message is "Ada is 36"');`,
+expect(age, 36, "age is 36");
+expect(message, "Ada is 36", 'message is "Ada is 36"');`,
         concept: { title: "Declaring variables", text: "`const` creates a variable that cannot be reassigned, `let` one that can. A **template literal** is a string between backticks; `${...}` inserts a value into it.", code: "const city = \"Paris\";\nlet visits = 1;\nconst text = `${city}: ${visits} visit`;" },
         hint: 'Three lines: const name = "Ada"; let age = 36; then const message = `${name} is ${age}`;',
         solution: `const name = "Ada";
@@ -77,10 +77,10 @@ Use \`typeof\` and \`===\`.`,
 }
 `,
         tests: `check(describe(42) === "number", "42 → number");
-check(describe("hi") === "text", '"hi" → text');
-check(describe(null) === "nothing", "null → nothing");
-check(describe(undefined) === "nothing", "undefined → nothing");
-check(describe([1]) === "other", "[1] → other");`,
+expect(describe("hi"), "text", '"hi" → text');
+expect(describe(null), "nothing", "null → nothing");
+expect(describe(undefined), "nothing", "undefined → nothing");
+expect(describe([1]), "other", "[1] → other");`,
         concept: { title: "Testing a value's type", text: "`typeof value` returns a string: `\"number\"`, `\"string\"`, `\"boolean\"`, `\"undefined\"`, `\"object\"`… Watch out: `typeof null` is `\"object\"`, so test `null` with `===`.", code: "if (value === null) { /* ... */ }\nif (typeof value === \"number\") { /* ... */ }" },
         hint: 'Test null first: typeof null is "object". Then typeof value === "number", and so on.',
         solution: `function describe(value) {
@@ -112,11 +112,11 @@ Hint: \`i % 3 === 0\` tests whether \`i\` is a multiple of 3.`,
 }
 `,
         tests: `const r = fizzbuzz(15);
-check(r.length === 15, "15 items");
+expect(r.length, 15, "15 items");
 check(r[0] === 1 && r[1] === 2, "starts with 1, 2");
-check(r[2] === "Fizz", '3 → "Fizz"');
-check(r[4] === "Buzz", '5 → "Buzz"');
-check(r[14] === "FizzBuzz", '15 → "FizzBuzz"');`,
+expect(r[2], "Fizz", '3 → "Fizz"');
+expect(r[4], "Buzz", '5 → "Buzz"');
+expect(r[14], "FizzBuzz", '15 → "FizzBuzz"');`,
         concept: { title: "The for loop and %", text: "`for (start; condition; step)` repeats a block. `%` gives the remainder of a division: `i % 3 === 0` means “i is a multiple of 3”. `else if` chains several tests; the first true one wins.", code: "for (let i = 1; i <= 5; i++) {\n  if (i % 2 === 0) console.log(i, \"even\");\n  else console.log(i, \"odd\");\n}" },
         hint: 'for (let i = 1; i <= n; i++), then test i % 15, then i % 3, then i % 5.',
         solution: `function fizzbuzz(n) {
@@ -142,9 +142,9 @@ check(r[14] === "FizzBuzz", '15 → "FizzBuzz"');`,
 }
 `,
         tests: `check(countDigits(7) === 1, "7 → 1");
-check(countDigits(2024) === 4, "2024 → 4");
-check(countDigits(1000000) === 7, "1000000 → 7");
-check(countDigits(0) === 1, "0 → 1");`,
+expect(countDigits(2024), 4, "2024 → 4");
+expect(countDigits(1000000), 7, "1000000 → 7");
+expect(countDigits(0), 1, "0 → 1");`,
         concept: { title: "while and do...while", text: "`while (condition)` repeats as long as the condition is true. `do { } while (condition)` runs the block **once first**, then checks. `Math.floor(n / 10)` drops the last digit of a number.", code: "let n = 345;\nwhile (n > 0) {\n  console.log(n % 10); // 5, 4, 3\n  n = Math.floor(n / 10);\n}" },
         hint: 'do { count++; n = Math.floor(n / 10); } while (n > 0); runs at least once, which handles 0.',
         solution: `function countDigits(n) {
@@ -174,7 +174,7 @@ check(countDigits(0) === 1, "0 → 1");`,
 const double = null; // replace null with an arrow function
 `,
         tests: `check(greet("Ada") === "Hello Ada!", 'greet("Ada")');
-check(greet() === "Hello you!", "greet() without an argument");
+expect(greet(), "Hello you!", "greet() without an argument");
 check(typeof double === "function" && double(21) === 42, "double(21) === 42");`,
         concept: { title: "Default parameters and arrow functions", text: "A parameter can have a **default value**, used when the argument is missing. An **arrow function** `(x) => expression` returns its expression directly.", code: "function hello(name = \"friend\") {\n  return `Hi ${name}`;\n}\nconst triple = (x) => x * 3;" },
         hint: 'function greet(name = "you") { return `Hello ${name}!`; } and const double = (x) => x * 2;',
@@ -197,8 +197,8 @@ Two counters must be independent.`,
         tests: `const a = makeCounter(0);
 const b = makeCounter(10);
 check(a() === 1 && a() === 2, "a counts 1, 2");
-check(b() === 11, "b starts at 11");
-check(a() === 3, "a is not affected by b");`,
+expect(b(), 11, "b starts at 11");
+expect(a(), 3, "a is not affected by b");`,
         concept: { title: "Closures", text: "A function created inside another one keeps access to its variables, even after the outer function has returned. Each call of the outer function creates **fresh** variables.", code: "function makeGreeter(word) {\n  let count = 0;\n  return () => `${word} #${++count}`;\n}\nconst hi = makeGreeter(\"hi\");\nhi(); // \"hi #1\"\nhi(); // \"hi #2\"" },
         hint: 'Keep a variable inside makeCounter (let n = start;) and return () => ++n;',
         solution: `function makeCounter(start) {
@@ -229,9 +229,9 @@ function stockValue(products) {
   { name: "mouse", price: 20, stock: 0 },
   { name: "screen", price: 200, stock: 1 },
 ];
-check(JSON.stringify(namesInStock(products)) === '["keyboard","screen"]', 'namesInStock → ["keyboard", "screen"]');
-check(stockValue(products) === 300, "stockValue → 300");
-check(stockValue([]) === 0, "stockValue([]) → 0");`,
+expect(JSON.stringify(namesInStock(products)), '["keyboard","screen"]', 'namesInStock → ["keyboard", "screen"]');
+expect(stockValue(products), 300, "stockValue → 300");
+expect(stockValue([]), 0, "stockValue([]) → 0");`,
         concept: { title: "filter, map, reduce", text: "- `array.filter((x) => test)` keeps the matching items;\n- `array.map((x) => value)` transforms each item;\n- `array.reduce((acc, x) => newAcc, start)` combines everything into one value.\n\nThey can be chained.", code: "const users = [{ name: \"Ada\", age: 36 }, { name: \"Bob\", age: 15 }];\nusers.filter((u) => u.age >= 18).map((u) => u.name); // [\"Ada\"]\nusers.reduce((sum, u) => sum + u.age, 0);           // 51" },
         hint: 'products.filter((p) => p.stock > 0).map((p) => p.name); for the sum: reduce((total, p) => total + p.price * p.stock, 0).',
         solution: `function namesInStock(products) {
@@ -253,8 +253,8 @@ Split with \`sentence.split(" ")\`, then keep the longest with \`reduce\`.`,
 }
 `,
         tests: `check(longestWord("I love JavaScript a lot") === "JavaScript", '"JavaScript"');
-check(longestWord("cat dog") === "cat", "first one on a tie");
-check(longestWord("hello") === "hello", "a single word");`,
+expect(longestWord("cat dog"), "cat", "first one on a tie");
+expect(longestWord("hello"), "hello", "a single word");`,
         concept: { title: "split and reduce without a start", text: "`text.split(\" \")` cuts a string into an array of words. Without a starting value, `reduce` starts with the **first item** as the accumulator: handy to keep the “best” item.", code: "[3, 9, 4].reduce((best, x) => (x > best ? x : best)); // 9" },
         hint: 'sentence.split(" ").reduce((best, w) => (w.length > best.length ? w : best))',
         solution: `function longestWord(sentence) {
@@ -282,11 +282,11 @@ function birthday(person) {
 }
 `,
         tests: `const ada = { name: "Ada", age: 36, city: "London" };
-check(summary(ada) === "Ada, 36, London", "summary(ada)");
-check(summary({ name: "Alan", age: 41 }) === "Alan, 41, unknown city", "default city");
+expect(summary(ada), "Ada, 36, London", "summary(ada)");
+expect(summary({ name: "Alan", age: 41 }), "Alan, 41, unknown city", "default city");
 const older = birthday(ada);
 check(older && older.age === 37 && older.name === "Ada", "birthday(ada).age === 37");
-check(ada.age === 36, "ada was not changed");`,
+expect(ada.age, 36, "ada was not changed");`,
         concept: { title: "Destructuring and spread", text: "`{ a, b = 1 }` pulls properties into variables, with a default value; it also works directly in a function's parameters. `{ ...obj, key: value }` copies an object and replaces one field.", code: "function label({ title, year = 2024 }) {\n  return `${title} (${year})`;\n}\nconst copy = { ...book, year: 2025 };" },
         hint: 'Destructure in the parameters: function summary({ name, age, city = "unknown city" }). To copy: { ...person, age: person.age + 1 }.',
         solution: `function summary({ name, age, city = "unknown city" }) {
@@ -308,9 +308,9 @@ Use \`?.\` and \`??\`.`,
 }
 `,
         tests: `check(cityOf({ address: { city: "Tokyo" } }) === "Tokyo", "Tokyo");
-check(cityOf({}) === "unknown", "no address → unknown");
-check(cityOf({ address: {} }) === "unknown", "no city → unknown");
-check(cityOf({ address: { city: "" } }) === "", "an empty city stays empty (?? only replaces null / undefined)");`,
+expect(cityOf({}), "unknown", "no address → unknown");
+expect(cityOf({ address: {} }), "unknown", "no city → unknown");
+expect(cityOf({ address: { city: "" } }), "", "an empty city stays empty (?? only replaces null / undefined)");`,
         concept: { title: "?. and ??", text: "`a?.b` returns `undefined` instead of crashing when `a` is `null` or `undefined`. `x ?? fallback` gives `fallback` only when `x` is `null` or `undefined` (unlike `||`, it keeps `\"\"` and `0`).", code: "const zip = order.address?.zip ?? \"none\";" },
         hint: 'return user.address?.city ?? "unknown";',
         solution: `function cityOf(user) {
@@ -338,8 +338,8 @@ async function loadScore(readScore) {
         tests: `const start = Date.now();
 await wait(50);
 check(Date.now() - start >= 45, "wait(50) waits about 50 ms");
-check(await loadScore(async () => 21) === 42, "score 21 → 42");
-check(await loadScore(async () => { throw new Error("network"); }) === 0, "error → 0");`,
+expect(await loadScore(async () => 21), 42, "score 21 → 42");
+expect(await loadScore(async () => { throw new Error("network"); }), 0, "error → 0");`,
         concept: { title: "Promises, async, try / catch", text: "`new Promise((resolve) => ...)` creates a promise; call `resolve` when the work is done. In an `async` function, `await` waits for a promise, and `try / catch` catches its errors.", code: "const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\nasync function demo() {\n  try {\n    await sleep(100);\n  } catch (e) {\n    console.log(\"failed\", e);\n  }\n}" },
         hint: 'return new Promise((resolve) => setTimeout(resolve, ms)); and in loadScore: try { ... await readScore() ... } catch (e) { return 0; }',
         solution: `function wait(ms) {
@@ -373,7 +373,7 @@ Loading 3 URLs must take about 100 ms, not 300.`,
 const t0 = Date.now();
 const data = await loadAll(["a", "b", "c"], fetchJson);
 const elapsed = Date.now() - t0;
-check(JSON.stringify(data) === '["A","B","C"]', "results in order");
+expect(JSON.stringify(data), '["A","B","C"]', "results in order");
 check(elapsed < 200, "in parallel (" + elapsed + " ms)");`,
         concept: { title: "Promise.all", text: "`Promise.all(promises)` waits for **all** the promises at once and gives an array of their results, in the same order. Start the calls first (with `map`), then wait for them together.", code: "const [user, posts] = await Promise.all([getUser(), getPosts()]);\nconst pages = await Promise.all(ids.map((id) => getPage(id)));" },
         hint: 'return Promise.all(urls.map((url) => fetchJson(url)));',

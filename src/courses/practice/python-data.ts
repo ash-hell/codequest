@@ -23,8 +23,8 @@ Then print its first rows with \`print(df.head())\`.${NOTE}`,
 # df = ...
 `,
         tests: `check(list(df.columns) == ["city", "population"], "columns city and population")
-check(len(df) == 3, "3 rows")
-check(df["population"].sum() == 2_855_000, "the right populations")`,
+expect(len(df), 3, "3 rows")
+expect(df["population"].sum(), 2_855_000, "the right populations")`,
         concept: { title: 'Creating a DataFrame', text: '`pd.DataFrame({...})` builds a table from a **dictionary**: each key is a column name, each value the list of that column\'s values. `print(df)` or `df.head()` shows it.', code: 'import pandas as pd\n\nfruits = pd.DataFrame({\n    "name": ["apple", "kiwi"],\n    "price": [1.2, 0.5],\n})\nprint(fruits.head())' },
         hint: 'pd.DataFrame({"city": [...], "population": [...]}): a dictionary of column → list of values.',
         solution: `import pandas as pd
@@ -89,7 +89,7 @@ df = pd.DataFrame({
 # big = ...
 `,
         tests: `check(list(big["city"]) == ["Paris", "Lyon"], "Paris then Lyon")
-check(len(df) == 4, "df is unchanged")`,
+expect(len(df), 4, "df is unchanged")`,
         concept: { title: 'Filtering with a mask, sorting', text: '`df["col"] > value` gives a Series of True/False. `df[mask]` keeps the True rows. `.sort_values("col", ascending=False)` sorts from largest to smallest. Both return a **new** DataFrame.', code: 'adults = people[people["age"] >= 18]\noldest_first = adults.sort_values("age", ascending=False)' },
         hint: 'df[df["population"] > 400_000], then .sort_values("population", ascending=False).',
         solution: `import pandas as pd
@@ -145,8 +145,8 @@ ratings = pd.DataFrame({
 # averages = ...
 `,
         tests: `check(averages["France"] == 92, "France: 92")
-check(averages["Italy"] == 86, "Italy: 86")
-check(list(averages.index) == ["France", "Chile", "Italy"], "sorted from best to worst")`,
+expect(averages["Italy"], 86, "Italy: 86")
+expect(list(averages.index), ["France", "Chile", "Italy"], "sorted from best to worst")`,
         concept: { title: 'groupby and an aggregation', text: '`df.groupby("col")` splits the rows by value; selecting a column and calling `.mean()`, `.sum()` or `.count()` computes one result per group. The result is a Series indexed by the group values, which you can sort.', code: 'per_team = games.groupby("team")["points"].sum()\nper_team.sort_values(ascending=False)' },
         hint: 'ratings.groupby("country")["score"].mean() then .sort_values(ascending=False).',
         solution: `import pandas as pd
@@ -177,7 +177,7 @@ sales = pd.DataFrame({
 # summary = ...
 `,
         tests: `check(counts["pen"] == 3 and counts["book"] == 1, "pen: 3, book: 1")
-check(list(summary.columns) == ["total", "sales"], "columns total and sales")
+expect(list(summary.columns), ["total", "sales"], "columns total and sales")
 check(summary.loc["Lyon", "total"] == 18 and summary.loc["Paris", "sales"] == 2, "Lyon total 18, Paris 2 sales")`,
         concept: { title: 'value_counts and agg', text: '`series.value_counts()` counts each distinct value. `groupby(...).agg(name=("column", "function"))` computes **several** named results at once.', code: 'df["color"].value_counts()\ndf.groupby("shop").agg(\n    revenue=("amount", "sum"),\n    orders=("amount", "count"),\n)' },
         hint: 'counts = sales["product"].value_counts(); summary = sales.groupby("city").agg(total=("price", "sum"), sales=("price", "count"))',
@@ -215,9 +215,9 @@ df = pd.DataFrame({
 # clean = ...
 `,
         tests: `check(missing == 2, "2 missing ages")
-check(clean["age"].isna().sum() == 0, "no more holes in clean")
-check(list(clean["age"]) == [36, 40.5, 45, 40.5], "holes replaced by the median 40.5")
-check(df["age"].isna().sum() == 2, "the original df is unchanged")`,
+expect(clean["age"].isna().sum(), 0, "no more holes in clean")
+expect(list(clean["age"]), [36, 40.5, 45, 40.5], "holes replaced by the median 40.5")
+expect(df["age"].isna().sum(), 2, "the original df is unchanged")`,
         concept: { title: 'Finding and filling holes', text: '`series.isna()` gives True for each missing value; `.sum()` counts them. `df.fillna({"col": value})` returns a **copy** where the holes of that column are filled.', code: 'n_missing = df["score"].isna().sum()\nfilled = df.fillna({"score": df["score"].mean()})' },
         hint: 'df["age"].isna().sum() counts the holes. df.fillna({"age": df["age"].median()}) returns a filled copy.',
         solution: `import pandas as pd
@@ -248,7 +248,7 @@ valid = orders
 `,
         tests: `check(len(valid) == 2, "the row without an email is removed")
 check(str(valid["date"].dtype).startswith("datetime64"), "date is a datetime column")
-check(valid["date"].dt.month.tolist() == [1, 3], "months 1 and 3")`,
+expect(valid["date"].dt.month.tolist(), [1, 3], "months 1 and 3")`,
         concept: { title: 'dropna and to_datetime', text: '`df.dropna(subset=["col"])` removes the rows where **that** column is missing. Dates read from a file are text: `pd.to_datetime(series)` converts them, which unlocks `.dt.year`, `.dt.month`, date comparisons…', code: 'people = people.dropna(subset=["phone"])\npeople["born"] = pd.to_datetime(people["born"])\npeople["born"].dt.year' },
         hint: 'valid = orders.dropna(subset=["email"]).copy(); valid["date"] = pd.to_datetime(valid["date"])',
         solution: `import pandas as pd
@@ -283,7 +283,7 @@ for i in range(len(df)):
 df["with_tax"] = with_tax
 `,
         tests: `check(list(df["with_tax"].round(2)) == [60.0, 120.0, 96.0], "with_tax = price × 1.2")
-check(list(df["big"]) == [False, True, False], "big = with_tax > 100")`,
+expect(list(df["big"]), [False, True, False], "big = with_tax > 100")`,
         concept: { title: 'Column arithmetic', text: 'An operation on a column applies to **every row at once**: `df["a"] * 2`, `df["a"] + df["b"]`, `df["a"] > 10`. Assigning the result to `df["new"]` creates a column.', code: 'df["total"] = df["price"] * df["quantity"]\ndf["is_bulk"] = df["quantity"] >= 10' },
         hint: 'df["with_tax"] = df["price"] * 1.2 then df["big"] = df["with_tax"] > 100.',
         solution: `import pandas as pd
@@ -339,7 +339,7 @@ before = df.memory_usage(deep=True).sum()
 print("memory:", before, "→", df.memory_usage(deep=True).sum(), "bytes")
 `,
         tests: `check(str(df["country"].dtype) == "category", "country is a category")
-check(str(df["age"].dtype) == "int8", "age is int8")
+expect(str(df["age"].dtype), "int8", "age is int8")
 check(df.memory_usage(deep=True).sum() < before / 5, "memory divided by more than 5")`,
         concept: { title: 'Smaller types', text: '`series.astype("category")` stores each distinct text once, plus a small code per row. `pd.to_numeric(series, downcast="integer")` picks the smallest integer type that fits (`int8` holds -128 to 127). `df.memory_usage(deep=True)` measures the result.', code: 'df["status"] = df["status"].astype("category")\ndf["year"] = pd.to_numeric(df["year"], downcast="integer")' },
         hint: 'df["country"] = df["country"].astype("category"); df["age"] = pd.to_numeric(df["age"], downcast="integer").',
@@ -413,7 +413,7 @@ sales = pd.DataFrame({
 # result = (sales ... )
 `,
         tests: `check(list(result["region"]) == ["South", "North"], "South then North")
-check(list(result["amount"]) == [270, 200], "2024 totals: 270 and 200")`,
+expect(list(result["amount"]), [270, 200], "2024 totals: 270 and 200")`,
         concept: { title: 'Method chaining', text: 'Each pandas method returns a new DataFrame, so calls can be chained. Inside parentheses, put one step per line. `.query("year == 2024")` filters with a readable expression; `groupby(..., as_index=False)` keeps the group as a normal column.', code: 'top = (\n    df.query("price > 10")\n    .groupby("shop", as_index=False)["price"].sum()\n    .sort_values("price", ascending=False)\n)' },
         hint: '(sales.query("year == 2024").groupby("region", as_index=False)["amount"].sum().sort_values("amount", ascending=False))',
         solution: `import pandas as pd
@@ -441,9 +441,9 @@ It must work even on an endless stream (the test feeds it \`itertools.count()\`,
 `,
         tests: `import itertools, types
 check(isinstance(expensive([1]), types.GeneratorType), "expensive is a generator")
-check(list(expensive([50, 150, 200, 20])) == [150, 200], "[50, 150, 200, 20] → [150, 200]")
+expect(list(expensive([50, 150, 200, 20])), [150, 200], "[50, 150, 200, 20] → [150, 200]")
 first = next(expensive(itertools.count()))
-check(first == 101, "works lazily on an endless stream (first value 101)")`,
+expect(first, 101, "works lazily on an endless stream (first value 101)")`,
         concept: { title: 'Generators and yield', text: 'A function containing `yield` is a **generator**: it produces values **on demand**, one at a time, instead of building a whole list. Nothing runs until someone asks for the next value, like a lazy Polars or Spark plan before `collect()`.', code: 'def squares(numbers):\n    for n in numbers:\n        yield n * n\n\ngen = squares(range(10**9))  # instant: nothing computed yet\nnext(gen)                    # 0' },
         hint: 'for p in prices: if p > 100: yield p',
         solution: `def expensive(prices):

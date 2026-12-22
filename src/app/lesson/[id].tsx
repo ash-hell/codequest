@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CodeExercise } from '../../components/CodeExercise';
 import { BigButton, ChoiceExercise, CodeBlock, Icon, OrderExercise, ProgressBar, RichText } from '../../components/ui';
@@ -31,11 +31,28 @@ const useStyles = themed((p) => StyleSheet.create({
   feedbackTitle: { fontSize: 17, fontWeight: '600' },
   body: { fontSize: 15, color: p.text, lineHeight: 21 },
   hint: { fontSize: 13, color: p.secondary },
+  reviewLink: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 },
+  review: { ...inset(p), gap: 10, padding: 16, borderRadius: 18 },
+  reviewTitle: { fontSize: 17, fontWeight: '600', color: p.text },
   answer: { ...inset(p), minHeight: 52, borderRadius: 16, paddingHorizontal: 16, fontSize: 17, color: p.text, outlineWidth: 0, outlineColor: 'transparent' },
 }));
 
 // opened from a link (no history): go home instead of doing nothing
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+function confirmQuit(onQuit: () => void) {
+  const title = 'Quit this lesson?';
+  const message = "Your progress in this lesson will be lost: you'll start it again from the beginning.";
+  if (Platform.OS === 'web') {
+    if (window.confirm(`${title}
+${message}`)) onQuit();
+    return;
+  }
+  Alert.alert(title, message, [
+    { text: 'Keep learning', style: 'cancel' },
+    { text: 'Quit', style: 'destructive', onPress: onQuit },
+  ]);
+}
 
 export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -52,6 +69,11 @@ export default function LessonScreen() {
   const [arranged, setArranged] = useState<number[]>([]);
   const [typed, setTyped] = useState('');
   const [now] = useState(Date.now); // read once per mount: render stays pure
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const navigation = useNavigation();
+  // leaving mid-lesson (close button, back gesture, Android back) asks for confirmation
+  const inProgress = !!found && position > 0 && position < found.lesson.steps.length + extra.length;
+  usePreventRemove(inProgress, ({ data }) => confirmQuit(() => navigation.dispatch(data.action)));
 
   if (!found) return <Text style={{ padding: 20, color: p.text }}>Lesson not found</Text>;
   const { course, lesson } = found;
@@ -60,6 +82,12 @@ export default function LessonScreen() {
   const finished = position >= queue.length;
   const xpEarned = 10 + (mistakes === 0 ? 5 : 0);
   const step = queue[position];
+  // the reading card that explains this exercise: the closest one before it in the lesson
+  const at = lesson.steps.indexOf(step);
+  const explanation = step && step.type !== 'learn'
+    ? lesson.steps.slice(0, at === -1 ? 0 : at).reverse().find((x) => x.type === 'learn')
+    : undefined;
+  const canGoBack = step?.type === 'learn' && position > 0 && queue[position - 1].type === 'learn';
 
   function check(ex: Exercise) {
     if (ex.type === 'code') return; // checked by CodeExercise
@@ -80,6 +108,7 @@ export default function LessonScreen() {
     setArranged([]);
     setTyped('');
     setResult(null);
+    setReviewOpen(false);
     setPosition(position + 1);
     if (position + 1 >= queue.length) updateProgress((st, now) => finishLesson(st, course.id, lesson.id, xpEarned, now));
   }
@@ -106,9 +135,29 @@ export default function LessonScreen() {
           <Icon name="close" size={20} color={p.secondary} />
         </Pressable>
         <View style={{ flex: 1 }}><ProgressBar value={position / queue.length} color={color} /></View>
+        {canGoBack && (
+          <Pressable onPress={() => setPosition(position - 1)} accessibilityRole="button" accessibilityLabel="Previous card" hitSlop={8} style={s.close}>
+            <Icon name="arrow-undo" size={18} color={p.secondary} />
+          </Pressable>
+        )}
       </View>
 
       <ScrollView key={position} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 18, paddingVertical: 8 }}>
+        {explanation?.type === 'learn' && (
+          <>
+            <Pressable onPress={() => setReviewOpen(!reviewOpen)} accessibilityRole="button" style={s.reviewLink}>
+              <Icon name={reviewOpen ? 'book' : 'book-outline'} size={18} color={color} />
+              <Text style={{ color, fontSize: 15, fontWeight: '600' }}>{reviewOpen ? 'Hide the explanation' : 'Show the explanation'}</Text>
+            </Pressable>
+            {reviewOpen && (
+              <View style={s.review}>
+                <Text style={s.reviewTitle}>{explanation.title}</Text>
+                <RichText text={explanation.text} />
+                {explanation.code && <CodeBlock code={explanation.code} />}
+              </View>
+            )}
+          </>
+        )}
         {step.type === 'learn' ? (
           <>
             <Text style={[s.kicker, { color }]}>READ</Text>

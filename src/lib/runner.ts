@@ -19,6 +19,7 @@ export const normalizeCode = (s: string) =>
 // En chaîne (pas en fonctions) : Hermes ne garde pas le source des fonctions, et npm test réutilise ce même code.
 export const JS_HARNESS = `
 const AsyncFunction = (async () => {}).constructor;
+function show(v) { return typeof v === 'string' ? JSON.stringify(v) : v === undefined ? 'undefined' : fmt(v); }
 function fmt(v) {
   if (typeof v === 'string') return v;
   if (typeof v === 'function') return '[Function ' + (v.name || 'anonymous') + ']';
@@ -54,9 +55,14 @@ async function runProgram(body, THREE) {
   const log = function () { lines.push({ kind: 'log', text: Array.prototype.map.call(arguments, fmt).join(' ') }); };
   const console = { log: log, info: log, warn: log, error: log };
   const check = (ok, msg) => { lines.push({ kind: ok ? 'pass' : 'fail', text: msg }); };
+  // like check, but says what was expected and what the code produced
+  const expect = (actual, expected, msg) => {
+    const same = typeof expected === 'object' && expected !== null ? JSON.stringify(actual) === JSON.stringify(expected) : Object.is(actual, expected);
+    lines.push(same ? { kind: 'pass', text: msg } : { kind: 'fail', text: msg + ' — expected ' + show(expected) + ', got ' + show(actual) });
+  };
   let value, failed = false;
   try {
-    value = await new AsyncFunction('console', 'check', 'React', 'render', 'THREE', body)(console, check, React, render, THREE);
+    value = await new AsyncFunction('console', 'check', 'expect', 'React', 'render', 'THREE', body)(console, check, expect, React, render, THREE);
   } catch (e) {
     lines.push({ kind: 'error', text: (e && e.name ? e.name + ': ' : '') + (e && e.message ? e.message : String(e)) });
     failed = true;
@@ -77,6 +83,13 @@ function parseOutput(stdout, error) {
 
 const PY_PRELUDE = `def check(ok, msg):
     print(("✓ " if ok else "✗ ") + str(msg))
+
+def expect(actual, expected, msg):
+    try:
+        same = bool(actual == expected)
+    except Exception:
+        same = False
+    print("✓ " + str(msg) if same else "✗ " + str(msg) + " — expected " + repr(expected) + ", got " + repr(actual))
 `;
 // Placé après le code de l'élève : l'ordre n'importe pas en Rust et les numéros de ligne des erreurs restent justes.
 const RUST_PRELUDE = `
@@ -148,13 +161,15 @@ if (THREE && r.value && r.value.scene) setTimeout(() => {
 });`;
 }
 
-/** Page HTML autonome : exécute le code, affiche la sortie et envoie {"ok": bool} à l'app. */
+/** Standalone page: runs the code, shows the output and sends {"ok", "lines"} to the app. */
 export function sandboxHtml(step: CodeStep, code: string) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0;padding:10px;background:#1e1e1e;color:#e5e5e5;font:13px/1.5 Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
 .pass{color:#5fd068}.fail,.error{color:#ff6b6b}.info{color:#8e8e93}canvas{display:block;width:100%;height:200px;border-radius:8px;margin-top:8px}</style>
 </head><body><div id="out"></div><script>
+var shown = []; // sent to the app, which explains the errors
 function line(kind, text) {
+  if (kind !== 'info') shown.push({ kind: kind, text: text });
   var d = document.createElement('div');
   d.className = kind;
   d.textContent = (kind === 'pass' ? '✓ ' : kind === 'fail' ? '✗ ' : '') + text;
@@ -162,7 +177,7 @@ function line(kind, text) {
 }
 function done(ok) {
   line('info', ok ? '— All tests pass.' : '— Not yet: fix your code and run it again.');
-  window.ReactNativeWebView.postMessage(JSON.stringify({ ok: ok }));
+  window.ReactNativeWebView.postMessage(JSON.stringify({ ok: ok, lines: shown }));
 }
 </script><script type="module">
 ${JS_HARNESS}

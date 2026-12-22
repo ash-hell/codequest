@@ -77,7 +77,7 @@ Destructure the props in the parameters: \`function Greeting({ name, emoji = "�
 }
 `,
         tests: `check(render(<Greeting name="Ada" />) === "<p>👋 Hello Ada</p>", '<Greeting name="Ada" />');
-check(render(<Greeting name="Alan" emoji="🎉" />) === "<p>🎉 Hello Alan</p>", "custom emoji");`,
+expect(render(<Greeting name="Alan" emoji="🎉" />), "<p>🎉 Hello Alan</p>", "custom emoji");`,
         concept: { title: "Destructuring props", text: "A component receives its props in one object. Destructure it in the parameters, and give defaults with `=`.", code: "function Avatar({ name, size = 40 }) {\n  return <img alt={name} width={size} />;\n}\n<Avatar name=\"Ada\" />" },
         hint: 'function Greeting({ name, emoji = "👋" }) { return <p>{emoji} Hello {name}</p>; }',
         solution: `function Greeting({ name, emoji = "👋" }) {
@@ -97,7 +97,7 @@ check(render(<Greeting name="Alan" emoji="🎉" />) === "<p>🎉 Hello Alan</p>"
 }
 `,
         tests: `check(render(<Panel title="Inbox" badge="3"><p>Hi</p></Panel>) === "<section><h2>Inbox</h2><span>3</span><p>Hi</p></section>", "with a badge");
-check(render(<Panel title="Archive"><p>Old</p></Panel>) === "<section><h2>Archive</h2><p>Old</p></section>", "without a badge");`,
+expect(render(<Panel title="Archive"><p>Old</p></Panel>), "<section><h2>Archive</h2><p>Old</p></section>", "without a badge");`,
         concept: { title: "children and &&", text: "`children` is what the parent places between the tags. `{condition && <X />}` renders `<X />` only when the condition is truthy.", code: "function Box({ title, children, isNew }) {\n  return (\n    <div>\n      {isNew && <em>new</em>}\n      <h3>{title}</h3>\n      {children}\n    </div>\n  );\n}" },
         hint: '<section><h2>{title}</h2>{badge && <span>{badge}</span>}{children}</section>',
         solution: `function Panel({ title, badge, children }) {
@@ -127,7 +127,7 @@ check(render(<Panel title="Archive"><p>Old</p></Panel>) === "<section><h2>Archiv
 }
 `,
         tests: `check(render(<ShoppingList items={["bread", "milk"]} />) === "<ul><li>bread</li><li>milk</li></ul>", "two items → two <li>");
-check(render(<ShoppingList items={[]} />) === "<p>Empty list</p>", "empty list → message");`,
+expect(render(<ShoppingList items={[]} />), "<p>Empty list</p>", "empty list → message");`,
         concept: { title: "Lists with map and key", text: "`array.map(...)` turns each item into an element; give each one a unique `key`. An early `return` handles a special case such as an empty list.", code: "function Names({ names }) {\n  if (names.length === 0) return <p>Nobody</p>;\n  return <ol>{names.map((n) => <li key={n}>{n}</li>)}</ol>;\n}" },
         hint: 'if (items.length === 0) return <p>Empty list</p>; then <ul>{items.map((a) => <li key={a}>{a}</li>)}</ul>',
         solution: `function ShoppingList({ items }) {
@@ -156,7 +156,7 @@ check(render(<ShoppingList items={[]} />) === "<p>Empty list</p>", "empty list �
   { id: 2, name: "mouse", price: 20, stock: 0 },
   { id: 3, name: "screen", price: 200, stock: 1 },
 ];
-check(render(<Catalog products={products} />) === "<ul><li>keyboard – $50</li><li>screen – $200</li></ul>", "only the products in stock, with their price");`,
+expect(render(<Catalog products={products} />), "<ul><li>keyboard – $50</li><li>screen – $200</li></ul>", "only the products in stock, with their price");`,
         concept: { title: "filter then map", text: "Prepare the data with `filter` (and `sort` if needed), then `map` it to elements. Text and `{values}` can be mixed inside an element.", code: "{books\n  .filter((b) => b.available)\n  .map((b) => <li key={b.id}>{b.title} – {b.pages} pages</li>)}" },
         hint: '{products.filter((p) => p.stock > 0).map((p) => <li key={p.id}>{p.name} – ${p.price}</li>)}',
         solution: `function Catalog({ products }) {
@@ -197,7 +197,7 @@ check(after !== start && start.length === 1, "add does not change the original a
 check(after.length === 2 && after[1].text === "code" && after[1].id === 2 && after[1].done === false, "the new todo is at the end");
 const toggled = toggle(after, 1) || [];
 check(toggled[0] && toggled[0].done === true, "toggle(…, 1) checks todo 1");
-check(after[0].done === false, "the original todo was not changed");`,
+expect(after[0].done, false, "the original todo was not changed");`,
         concept: { title: "Immutable array updates", text: "State must be **replaced**, not changed:\n\n- add: `[...array, item]`;\n- change one item: `array.map((x) => x.id === id ? { ...x, done: true } : x)`;\n- remove: `array.filter((x) => x.id !== id)`.", code: "setTodos([...todos, newTodo]);\nsetTodos(todos.filter((t) => t.id !== id));" },
         hint: 'add: return [...todos, newTodo]. toggle: todos.map((t) => t.id === id ? { ...t, done: !t.done } : t).',
         solution: `function add(todos, text) {
@@ -249,11 +249,11 @@ check(next !== form && form.email === "", "the original object is untouched");`,
 const cleanup = clockEffect(() => calls++);
 await new Promise((r) => setTimeout(r, 55));
 check(calls >= 2, "tick is called regularly");
-check(typeof cleanup === "function", "the effect returns a cleanup function");
+expect(typeof cleanup, "function", "the effect returns a cleanup function");
 if (typeof cleanup === "function") cleanup();
 const before = calls;
 await new Promise((r) => setTimeout(r, 40));
-check(calls === before, "after cleanup, tick is no longer called");`,
+expect(calls, before, "after cleanup, tick is no longer called");`,
         concept: { title: "Effect cleanup", text: "An effect can **return a function**: React calls it before the next run and when the component unmounts. Use it to stop what the effect started.", code: "useEffect(() => {\n  const id = setInterval(refresh, 1000);\n  return () => clearInterval(id);\n}, []);" },
         hint: 'Keep the id: const id = setInterval(tick, 10); then return () => clearInterval(id);',
         solution: `function clockEffect(tick) {
@@ -272,10 +272,10 @@ check(calls === before, "after cleanup, tick is no longer called");`,
 }
 `,
         tests: `check(depsChanged(undefined, [1]) === true, "first render → run");
-check(depsChanged([1, "a"], [1, "a"]) === false, "same values → skip");
-check(depsChanged([1, "a"], [2, "a"]) === true, "one value changed → run");
-check(depsChanged([], []) === false, "[] → only once");
-check(depsChanged([{}], [{}]) === true, "a new object each render → run every time");`,
+expect(depsChanged([1, "a"], [1, "a"]), false, "same values → skip");
+expect(depsChanged([1, "a"], [2, "a"]), true, "one value changed → run");
+expect(depsChanged([], []), false, "[] → only once");
+expect(depsChanged([{}], [{}]), true, "a new object each render → run every time");`,
         concept: { title: "Comparing dependencies", text: "After each render, React compares each dependency with its previous value using `Object.is` (like `===`, but `NaN` equals `NaN`). `array.some(test)` is true if at least one item passes the test.", code: "Object.is(1, 1);    // true\nObject.is({}, {});  // false: two different objects\n[1, 2].some((x) => x > 1); // true" },
         hint: 'if (prev === undefined) return true; return next.some((dep, i) => !Object.is(dep, prev[i]));',
         solution: `function depsChanged(prev, next) {
@@ -306,10 +306,10 @@ function ErrorText({ message }) {
 `,
         tests: `check(JSON.stringify(validate({ email: "ada@ex.com", password: "12345678" })) === "{}", "valid form → {}");
 const e = validate({ email: "ada", password: "123" });
-check(e.email === "Invalid email", "email without @");
-check(e.password === "8 characters minimum", "password too short");
-check(render(<ErrorText message="Oops" />) === '<p class="error">Oops</p>', "ErrorText shows the message");
-check(render(<ErrorText />) === "", "ErrorText without a message shows nothing");`,
+expect(e.email, "Invalid email", "email without @");
+expect(e.password, "8 characters minimum", "password too short");
+expect(render(<ErrorText message="Oops" />), '<p class="error">Oops</p>', "ErrorText shows the message");
+expect(render(<ErrorText />), "", "ErrorText without a message shows nothing");`,
         concept: { title: "Validation and returning null", text: "Errors can be **computed** from the form values on each render. A component that returns `null` renders nothing.", code: "function Hint({ text }) {\n  if (!text) return null;\n  return <small>{text}</small>;\n}" },
         hint: 'if (!email.includes("@")) errors.email = "Invalid email"; and in ErrorText: if (!message) return null;',
         solution: `function validate({ email, password }) {
@@ -337,9 +337,9 @@ function ErrorText({ message }) {
 }
 `,
         tests: `const items = ["React", "Redux", "Rust", "Python"];
-check(render(<Results items={items} query="re" />) === "<ul><li>React</li><li>Redux</li></ul>", '"re" → React, Redux');
-check(render(<Results items={items} query="RUST" />) === "<ul><li>Rust</li></ul>", "case is ignored");
-check(render(<Results items={items} query="go" />) === "<p>No results</p>", "no match → No results");`,
+expect(render(<Results items={items} query="re" />), "<ul><li>React</li><li>Redux</li></ul>", '"re" → React, Redux');
+expect(render(<Results items={items} query="RUST" />), "<ul><li>Rust</li></ul>", "case is ignored");
+expect(render(<Results items={items} query="go" />), "<p>No results</p>", "no match → No results");`,
         concept: { title: "Derived state", text: "Don't store what can be computed. Filter the list during render from the props/state you already have. `toLowerCase()` makes a search ignore case.", code: "const visible = todos.filter((t) => t.text.toLowerCase().includes(query.toLowerCase()));" },
         hint: 'const found = items.filter((i) => i.toLowerCase().includes(query.toLowerCase())); then an if for the empty case.',
         solution: `function Results({ items, query }) {

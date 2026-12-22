@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { applySuggestion, commonMistake, suggest } from '../lib/completion';
+import { explainFailure, type OutputLine } from '../lib/explain';
 import { sandboxHtml, TIMEOUT_MS } from '../lib/runner';
 import { inset, raised, themed, usePalette } from '../lib/theme';
 import type { CodeStep } from '../lib/types';
@@ -58,6 +59,7 @@ export function CodeExercise({ step, color, onSolved }: {
   const [status, setStatus] = useState<Status>('idle');
   const [fails, setFails] = useState(0);
   const [hint, setHint] = useState(false);
+  const [why, setWhy] = useState<string | null>(null); // plain explanation of the last failed run
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -78,6 +80,7 @@ export function CodeExercise({ step, color, onSolved }: {
     clearTimeout(timer.current);
     setRun({ id: Date.now(), html: sandboxHtml(step, code) });
     setStatus('running');
+    setWhy(null);
     // an infinite loop never answers: removing the page stops it
     timer.current = setTimeout(() => { setRun(null); setStatus('timeout'); setFails((f) => f + 1); }, TIMEOUT_MS[step.lang]);
   }
@@ -86,7 +89,13 @@ export function CodeExercise({ step, color, onSolved }: {
     if (status !== 'running') return;
     clearTimeout(timer.current);
     let ok = false;
-    try { ok = JSON.parse(data).ok === true; } catch { /* unexpected message: failure */ }
+    let lines: OutputLine[] = [];
+    try {
+      const msg = JSON.parse(data);
+      ok = msg.ok === true;
+      lines = Array.isArray(msg.lines) ? msg.lines : [];
+    } catch { /* unexpected message: failure */ }
+    if (!ok) setWhy(commonMistake(step.lang, code) ?? explainFailure(step.lang, lines));
     if (ok) {
       setStatus('passed');
       onSolved(fails === 0);
@@ -170,10 +179,13 @@ export function CodeExercise({ step, color, onSolved }: {
           <HtmlView key={run.id} html={run.html} onMessage={onMessage} isolated />
         </View>
       )}
-      {!passed && fails >= 1 && commonMistake(step.lang, code) && (
+      {!passed && why && (
         <View style={[s.help, { flexDirection: 'row', gap: 8 }]}>
           <Icon name="alert-circle-outline" size={20} color={p.danger} />
-          <Text style={[s.helpText, { flex: 1 }]}>{commonMistake(step.lang, code)}</Text>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[s.helpText, { fontWeight: '600' }]}>What went wrong</Text>
+            <Text style={s.helpText}>{why}</Text>
+          </View>
         </View>
       )}
       {!passed && fails >= 1 && (

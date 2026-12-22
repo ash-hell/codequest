@@ -172,7 +172,7 @@ Rules:
 - "input" answers must be short and unambiguous (a number, a word, a move like "e4").
 - "code" exercises (optional) are for programming topics only:
   { "type": "code", "lang": "js" | "python" | "rust", "prompt": "Task", "starter": "code shown in the editor", "tests": "checks", "solution": "working code", "hint": "a hint", "explanation": "Why." }
-  The tests run after the learner's code. In js and python they call check(condition, "message"); in rust they are a fn main() { … } calling check(condition, "message"). The solution must pass every check and the starter must fail at least one.
+  The tests run after the learner's code. In js and python, prefer expect(actual, expected, "message") (it shows what was expected and what the code gave), or check(condition, "message"); in rust they are a fn main() { … } calling check(condition, "message"). The solution must pass every check and the starter must fail at least one.
 - "icon" is an Ionicons name (e.g. "book-outline", "school-outline", "cloud-outline", "calculator-outline", "bulb-outline", "language-outline", "musical-notes-outline", "globe-outline"). "color" is a hex color.
 - Only cite resources that really exist, with https URLs.`;
 }

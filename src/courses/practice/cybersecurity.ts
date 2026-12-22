@@ -43,7 +43,7 @@ log.push({ ip: "198.51.100.7", success: true }, { ip: "192.0.2.1", success: true
 const r = suspiciousIps(log);
 check(Array.isArray(r) && r.includes("203.0.113.9"), "203.0.113.9 (6 failures) is suspicious");
 check(!r.includes("198.51.100.7"), "198.51.100.7 (4 failures) is not");
-check(r.length === 1, "no duplicates and no other IP");`,
+expect(r.length, 1, "no duplicates and no other IP");`,
         concept: { title: 'Counting with an object', text: 'To count occurrences, use an object as a **tally**: the key is the thing counted, the value its count. `(tally[key] || 0) + 1` starts at 0 for a new key. `Object.keys(tally)` then lists the keys, which you can `filter`.', code: 'const tally = {};\nfor (const word of ["a", "b", "a"]) {\n  tally[word] = (tally[word] || 0) + 1;\n}\nObject.keys(tally).filter((w) => tally[w] >= 2); // ["a"]' },
         hint: 'Count failures in an object { ip: count } (for...of + if (!e.success)), then keep the keys whose count is >= 5: Object.keys(...).filter(...).',
         solution: `function suspiciousIps(log) {
@@ -72,11 +72,11 @@ function canDo(role, action) {
 }
 `,
         tests: `check(canDo("viewer", "read") === true, "viewer can read");
-check(canDo("viewer", "write") === false, "viewer cannot write");
-check(canDo("editor", "delete") === false, "editor cannot delete");
-check(canDo("admin", "delete") === true, "admin can delete");
-check(canDo("hacker", "read") === false, "an unknown role gets nothing");
-check(canDo("editor", "launch-missiles") === false, "an unknown action is denied");`,
+expect(canDo("viewer", "write"), false, "viewer cannot write");
+expect(canDo("editor", "delete"), false, "editor cannot delete");
+expect(canDo("admin", "delete"), true, "admin can delete");
+expect(canDo("hacker", "read"), false, "an unknown role gets nothing");
+expect(canDo("editor", "launch-missiles"), false, "an unknown action is denied");`,
         concept: { title: 'Allow lists and deny by default', text: 'A secure permission check lists what is **allowed** and refuses everything else. `PERMISSIONS[role]` is `undefined` for an unknown role; `?.` and `?? false` turn that into a refusal instead of a crash.', code: 'const ALLOWED = { guest: ["home"], member: ["home", "forum"] };\nfunction canSee(role, page) {\n  return ALLOWED[role]?.includes(page) ?? false;\n}' },
         hint: 'return PERMISSIONS[role]?.includes(action) ?? false;',
         solution: `const PERMISSIONS = {
@@ -108,9 +108,9 @@ function acceptable(password) {
 }
 `,
         tests: `check(acceptable("correct-horse-battery-staple") === true, "a long passphrase is accepted");
-check(acceptable("Ab1!") === false, "“Ab1!” is too short despite the symbols");
-check(acceptable("QWERTYUIOP12") === false, "a leaked password is refused, even in capitals");
-check(acceptable("abcdefghijk") === false, "11 characters: refused");`,
+expect(acceptable("Ab1!"), false, "“Ab1!” is too short despite the symbols");
+expect(acceptable("QWERTYUIOP12"), false, "a leaked password is refused, even in capitals");
+expect(acceptable("abcdefghijk"), false, "11 characters: refused");`,
         concept: { title: 'Checking length and a block list', text: '`text.length` gives the number of characters. `list.includes(value)` checks membership, and `text.toLowerCase()` makes the comparison ignore case.', code: 'const BANNED = ["admin", "root"];\nfunction validName(name) {\n  return name.length >= 3 && !BANNED.includes(name.toLowerCase());\n}' },
         hint: 'password.length >= 12 && !LEAKED.includes(password.toLowerCase())',
         solution: `const LEAKED = ["password1234", "qwertyuiop12", "123456789012", "sunshine2024!"];
@@ -135,8 +135,8 @@ function crack(target, wordlist) {
 const LEAKED_HASH = fastHash("letmein");
 const found = crack(LEAKED_HASH, WORDLIST);
 if (found === "letmein") console.log("🚩 FLAG{f4st_h4sh3s_f4ll_f4st}");
-check(found === "letmein", "the admin password is found");
-check(crack(fastHash("not-in-the-list"), WORDLIST) === null, "null when no word matches");`,
+expect(found, "letmein", "the admin password is found");
+expect(crack(fastHash("not-in-the-list"), WORDLIST), null, "null when no word matches");`,
         concept: { title: 'Dictionary attacks', text: 'A hash cannot be reversed, but an attacker can **hash candidate passwords** and compare. Fast, unsalted hashes make this cheap: one list cracks every user at once. `array.find(test)` returns the first item passing a test, or `undefined`.', code: 'const target = fastHash("secret");\nconst guess = ["abc", "secret"].find((w) => fastHash(w) === target);' },
         hint: 'return wordlist.find((w) => fastHash(w) === target) ?? null;',
         solution: `${FAST_HASH}
@@ -161,9 +161,9 @@ Classic trap: \`https://bank.com.secure-login.io\` ends with another domain! Use
 }
 `,
         tests: `check(suspiciousLink("https://bank.com/account", "bank.com") === false, "bank.com: safe");
-check(suspiciousLink("https://www.bank.com/x", "bank.com") === false, "www.bank.com: safe (subdomain)");
-check(suspiciousLink("https://bank.com.secure-login.io/login", "bank.com") === true, "bank.com.secure-login.io: suspicious");
-check(suspiciousLink("https://mybank.com", "bank.com") === true, "mybank.com: suspicious");
+expect(suspiciousLink("https://www.bank.com/x", "bank.com"), false, "www.bank.com: safe (subdomain)");
+expect(suspiciousLink("https://bank.com.secure-login.io/login", "bank.com"), true, "bank.com.secure-login.io: suspicious");
+expect(suspiciousLink("https://mybank.com", "bank.com"), true, "mybank.com: suspicious");
 check(suspiciousLink("https://evil.io/?r=bank.com", "bank.com") === true, "domain hidden in the parameters: suspicious");`,
         concept: { title: 'Reading a URL safely', text: '`new URL(text)` parses an address; `.hostname` gives just the host (`www.example.com`), without path or parameters. `text.endsWith(suffix)` checks the end of a string: `"." + domain` makes sure a subdomain is really a subdomain.', code: 'const u = new URL("https://shop.example.com/cart?x=1");\nu.hostname;                          // "shop.example.com"\nu.hostname.endsWith(".example.com"); // true' },
         hint: 'const host = new URL(url).hostname; the link is safe if host === domain or host.endsWith("." + domain).',
@@ -184,9 +184,9 @@ check(suspiciousLink("https://evil.io/?r=bank.com", "bank.com") === true, "domai
 }
 `,
         tests: `check(isLookalike("paypa1.com", "paypal.com") === true, "paypa1.com imitates paypal.com");
-check(isLookalike("g00gle.com", "google.com") === true, "g00gle.com imitates google.com");
-check(isLookalike("paypal.com", "paypal.com") === false, "the real domain is not a look-alike");
-check(isLookalike("example.com", "paypal.com") === false, "an unrelated domain is not a look-alike");`,
+expect(isLookalike("g00gle.com", "google.com"), true, "g00gle.com imitates google.com");
+expect(isLookalike("paypal.com", "paypal.com"), false, "the real domain is not a look-alike");
+expect(isLookalike("example.com", "paypal.com"), false, "an unrelated domain is not a look-alike");`,
         concept: { title: 'Replacing characters', text: '`text.replace(/0/g, "o")` replaces every `0` (the `g` flag means “global”). Calls can be chained to apply several replacements one after another.', code: 'const plain = "h3ll0".replace(/3/g, "e").replace(/0/g, "o"); // "hello"' },
         hint: 'const normal = domain.replace(/0/g, "o").replace(/1/g, "l").replace(/3/g, "e").replace(/5/g, "s"); return normal === official && domain !== official;',
         solution: `function isLookalike(domain, official) {
@@ -292,8 +292,8 @@ Mind the order: \`&\` first!`,
 }
 `,
         tests: `check(escapeHtml("<img src=x onerror=alert(1)>") === "&lt;img src=x onerror=alert(1)&gt;", "angle brackets are escaped");
-check(escapeHtml('"a" & \\'b\\'') === "&quot;a&quot; &amp; &#39;b&#39;", "double quotes, single quotes and &");
-check(escapeHtml("&lt;") === "&amp;lt;", "& is escaped first (no double meaning)");`,
+expect(escapeHtml('"a" & \\'b\\''), "&quot;a&quot; &amp; &#39;b&#39;", "double quotes, single quotes and &");
+expect(escapeHtml("&lt;"), "&amp;lt;", "& is escaped first (no double meaning)");`,
         concept: { title: 'HTML entities', text: 'In HTML, `&lt;` displays a `<` without opening a tag. Escaping means replacing each special character with its **entity**, using chained `.replace(/char/g, "entity")` calls. Escape `&` first, otherwise the `&` of the other entities would be escaped again.', code: '"5 < 6 & 7".replace(/&/g, "&amp;").replace(/</g, "&lt;");\n// "5 &lt; 6 &amp; 7"' },
         hint: 'Chain .replace(/&/g, "&amp;") then the other characters, with the g flag to replace them all.',
         solution: `function escapeHtml(text) {
@@ -322,10 +322,10 @@ check(escapeHtml("&lt;") === "&amp;lt;", "& is escaped first (no double meaning)
 }
 `,
         tests: `check(containsSecret('const k = "AKIAIOSFODNN7EXAMPLE";') === true, "AWS key detected");
-check(containsSecret('DB_PASSWORD = "hunter2"') === true, "hard-coded password detected");
-check(containsSecret('api_key: "sk-123"') === true, "api_key detected");
-check(containsSecret("const password = process.env.DB_PASSWORD;") === false, "reading an environment variable is fine");
-check(containsSecret("AKIA123") === false, "AKIA too short: not a key");`,
+expect(containsSecret('DB_PASSWORD = "hunter2"'), true, "hard-coded password detected");
+expect(containsSecret('api_key: "sk-123"'), true, "api_key detected");
+expect(containsSecret("const password = process.env.DB_PASSWORD;"), false, "reading an environment variable is fine");
+expect(containsSecret("AKIA123"), false, "AKIA too short: not a key");`,
         concept: { title: 'Regular expressions', text: 'A regex describes a text pattern; `/pattern/.test(text)` says whether it appears. Useful pieces: `[0-9A-Z]` one character from a set, `{16}` exactly 16 times, `\\s*` any spaces, `(a|b)` a or b, `[^"]+` one or more characters that are not `"`, and the `i` flag to ignore case.', code: '/^[0-9]{5}$/.test("75001");          // a 5-digit zip code\n/(cat|dog)s?/i.test("I love DOGS");  // true' },
         hint: 'Two regexes: /AKIA[0-9A-Z]{16}/ and /(password|secret|api_key)\\s*[=:]\\s*["\'][^"\']+["\']/i.',
         solution: `function containsSecret(code) {
@@ -344,9 +344,9 @@ check(containsSecret("AKIA123") === false, "AKIA too short: not a key");`,
 }
 `,
         tests: `check(redact("user=ada password=hunter2 ok") === "user=ada password=*** ok", "password is hidden");
-check(redact("token=abc123&page=2") === "token=***&page=2", "token is hidden, the rest is kept");
-check(redact("password=a token=b") === "password=*** token=***", "both are hidden");
-check(redact("user=ada") === "user=ada", "a line without secrets is unchanged");`,
+expect(redact("token=abc123&page=2"), "token=***&page=2", "token is hidden, the rest is kept");
+expect(redact("password=a token=b"), "password=*** token=***", "both are hidden");
+expect(redact("user=ada"), "user=ada", "a line without secrets is unchanged");`,
         concept: { title: 'Replacing with a regex', text: '`text.replace(/regex/g, replacement)` replaces every match. A group `( )` captures part of the match, and `$1` puts that captured part back in the replacement.', code: '"card=1234-5678".replace(/(card=)[0-9-]+/g, "$1####");\n// "card=####"' },
         hint: 'line.replace(/(password=|token=)[^\\s&]+/g, "$1***")',
         solution: `function redact(line) {
