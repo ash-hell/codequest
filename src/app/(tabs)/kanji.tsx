@@ -1,12 +1,14 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BigButton, Icon } from '../../components/ui';
 import { raised, themed, usePalette } from '../../lib/theme';
+import { LEVELS } from '../../courses/japanese/index';
+import { useProgress } from '../../lib/progress';
 import { deckCounts } from '../../kanji/anki';
 import { readPicked } from '../../kanji/media';
-import { db, importApkg, newLeft, toQueue, type CardRow, type Deck } from '../../kanji/store';
+import { db, importApkg, newLeft, reviewLeft, toQueue, type CardRow, type Deck } from '../../kanji/store';
 
 type DeckSummary = Deck & { newCount: number; learn: number; review: number };
 
@@ -16,6 +18,7 @@ export default function KanjiTab() {
   const [decks, setDecks] = useState<DeckSummary[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const pr = useProgress();
 
   const load = useCallback(async () => {
     const d = await db();
@@ -24,7 +27,7 @@ export default function KanjiTab() {
     const out: DeckSummary[] = [];
     for (const deck of all) {
       const cards = await d.getAllAsync<CardRow>('SELECT id, newPos, suspended, state, due FROM cards WHERE did = ?', deck.id);
-      out.push({ ...deck, ...deckCounts(cards.map(toQueue), now, newLeft(deck, now)) });
+      out.push({ ...deck, ...deckCounts(cards.map(toQueue), now, newLeft(deck, now), reviewLeft(deck, now)) });
     }
     setDecks(out);
   }, []);
@@ -72,6 +75,19 @@ export default function KanjiTab() {
       ))}
       {busy ? <ActivityIndicator size="large" color={p.accent} accessibilityLabel="Importing" /> : <BigButton title="Import an Anki deck (.apkg)" color={p.accent} variant="plain" onPress={pick} />}
       {message && <Text style={s.message}>{message}</Text>}
+
+      <Text style={s.section}>JLPT grammar tests</Text>
+      <Text style={s.empty}>20 questions drawn at random from each level: new sentences and options every time.</Text>
+      <View style={s.levels}>
+        {LEVELS.map(({ level }) => (
+          <Pressable key={level} onPress={() => router.push({ pathname: '/jlpt/[level]', params: { level } })}
+            accessibilityRole="button" accessibilityLabel={`JLPT ${level} test${pr.jlpt[level] ? `, best ${pr.jlpt[level]}%` : ''}`}
+            style={({ pressed }) => [s.level, pressed && { opacity: 0.8 }]}>
+            <Text style={[s.name, { color: p.accent }]}>{level}</Text>
+            <Text style={s.best}>{pr.jlpt[level] !== undefined ? `Best ${pr.jlpt[level]}%` : 'Start'}</Text>
+          </Pressable>
+        ))}
+      </View>
     </ScrollView>
   );
 }
@@ -82,4 +98,8 @@ const useStyles = themed((p) => StyleSheet.create({
   name: { flex: 1, fontSize: 17, fontWeight: '600', color: p.text },
   count: { minWidth: 32, textAlign: 'right', fontWeight: '600', fontSize: 17 },
   message: { textAlign: 'center', color: p.secondary, fontSize: 15 },
+  section: { fontSize: 22, fontWeight: '700', color: p.text, marginTop: 12 },
+  levels: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  level: { ...raised(p), flexGrow: 1, flexBasis: '40%', alignItems: 'center', gap: 4, paddingVertical: 16, borderRadius: 20 },
+  best: { fontSize: 13, color: p.secondary },
 }));

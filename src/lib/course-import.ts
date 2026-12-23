@@ -2,7 +2,7 @@
 // The text comes from outside the app: everything is checked, with error messages that say where the problem is.
 import type { Course, CourseUnit, Lesson, Step } from './types';
 
-export const LANGS = ['js', 'jsx', 'three', 'python', 'rust', 'hlsl'] as const;
+export const LANGS = ['js', 'jsx', 'three', 'python', 'rust', 'hlsl', 'cpp'] as const;
 const MAX_SIZE = 2_000_000;
 
 export class CourseError extends Error {}

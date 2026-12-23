@@ -65,10 +65,28 @@ export function extractAudio(html: string): { html: string; audio: AudioItem[] }
   return { html: out, audio };
 }
 
-export function renderCard(nt: NoteType, noteFields: string[], ord: number) {
+const plain = (s: string) => s.replace(/\s+/g, '');
+
+/**
+ * Fields shown with readings: a field (Expression) gets the furigana of the field that holds the same text
+ * with readings in Anki's format (Reading: 話[はなし]), and {{kanji:X}} becomes {{furigana:X}}.
+ */
+export function withFurigana(qfmt: string, fields: Record<string, string>) {
+  const out = { ...fields };
+  const readings = Object.values(fields).filter((v) => /\[(?!sound:)[^\]]+\]/.test(v));
+  for (const [name, value] of Object.entries(fields)) {
+    if (!value || value.includes('[')) continue;
+    const match = readings.find((r) => plain(applyFilter('kanji', r)) === plain(value));
+    if (match) out[name] = applyFilter('furigana', match);
+  }
+  return { qfmt: qfmt.replace(/\{\{(\s*)kanji:/g, '{{$1furigana:'), fields: out };
+}
+
+export function renderCard(nt: NoteType, noteFields: string[], ord: number, furiganaFront = false) {
   const t = nt.templates.find((x) => x.ord === ord) ?? nt.templates[0];
   const fields = Object.fromEntries(nt.fields.map((name, i) => [name, noteFields[i] ?? '']));
-  const frontRaw = renderTemplate(t.qfmt, fields);
+  const q = furiganaFront ? withFurigana(t.qfmt, fields) : { qfmt: t.qfmt, fields };
+  const frontRaw = renderTemplate(q.qfmt, q.fields);
   const front = extractAudio(frontRaw);
   const back = extractAudio(renderTemplate(t.afmt, fields, frontRaw));
   // comme Anki : au verso on ne relit que les sons propres au verso, pas ceux de {{FrontSide}}
@@ -249,7 +267,7 @@ const earliest = (cards: QueueCard[]) =>
   cards.reduce<QueueCard | null>((a, c) => (!a || c.due < a.due ? c : a), null);
 
 /** Ordre d'Anki : apprentissage échu, révisions du jour, nouvelles cartes, puis apprentissage anticipé. */
-export function pickNext(cards: QueueCard[], now: number, newLeft: number): QueueCard | null {
+export function pickNext(cards: QueueCard[], now: number, newLeft: number, reviewLeft = Infinity): QueueCard | null {
   const active = cards.filter((c) => !c.suspended);
   const learning = active.filter((c) => c.state === 1 || c.state === 3);
   const cutoff = dayCutoff(now);
@@ -257,19 +275,19 @@ export function pickNext(cards: QueueCard[], now: number, newLeft: number): Queu
     ? active.filter((c) => c.state === 0).sort((a, b) => a.newPos - b.newPos)[0] ?? null
     : null;
   return earliest(learning.filter((c) => c.due <= now))
-    ?? earliest(active.filter((c) => c.state === 2 && c.due < cutoff))
+    ?? (reviewLeft > 0 ? earliest(active.filter((c) => c.state === 2 && c.due < cutoff)) : null)
     ?? firstNew
     ?? earliest(learning.filter((c) => c.due <= now + LEARN_AHEAD_MS));
 }
 
 /** Compteurs bleu / rouge / vert d'Anki : nouvelles, en apprentissage, à réviser. */
-export function deckCounts(cards: QueueCard[], now: number, newLeft: number) {
+export function deckCounts(cards: QueueCard[], now: number, newLeft: number, reviewLeft = Infinity) {
   const active = cards.filter((c) => !c.suspended);
   const cutoff = dayCutoff(now);
   return {
     newCount: Math.min(active.filter((c) => c.state === 0).length, Math.max(newLeft, 0)),
     learn: active.filter((c) => (c.state === 1 || c.state === 3) && c.due < cutoff).length,
-    review: active.filter((c) => c.state === 2 && c.due < cutoff).length,
+    review: Math.min(active.filter((c) => c.state === 2 && c.due < cutoff).length, Math.max(reviewLeft, 0)),
   };
 }
 

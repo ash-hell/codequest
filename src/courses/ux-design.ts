@@ -20,6 +20,7 @@ export default {
             {
               type: 'learn',
               title: '1 · Jakob’s law',
+              figure: 'jakob',
               text: `Users spend most of their time on **other** apps and sites. They expect yours to work the same way.
 
 - put things where people look for them (search at the top, settings behind a gear, back at the top left);
@@ -29,6 +30,7 @@ export default {
             {
               type: 'learn',
               title: '2 · Fitts’s law',
+              figure: 'fitts',
               text: `The time to hit a target depends on its **distance** and its **size**: far and small is slow, close and big is fast.
 
 \`time = a + b × log2(distance / width + 1)\`
@@ -42,6 +44,7 @@ The \`log2(...)\` part is the **index of difficulty**. In practice:
             {
               type: 'learn',
               title: '3 · Hick’s law',
+              figure: 'hick',
               text: `The time to decide grows with the **number** and **complexity** of choices: \`time = a + b × log2(n + 1)\`.
 
 - show fewer options at once, and highlight the recommended one;
@@ -80,6 +83,7 @@ It does not apply when people already know exactly what they want and search for
             {
               type: 'learn',
               title: '4 · Miller’s law and chunking',
+              figure: 'miller',
               text: `Working memory holds only a few items at a time (Miller said 7 ± 2; today, research says closer to 4). **Chunking** groups information into meaningful blocks:
 
 \`0612345678\` is hard to read, \`06 12 34 56 78\` is easy.
@@ -89,6 +93,7 @@ This is not a rule to "always show 7 items": it is a reason to group, label and 
             {
               type: 'learn',
               title: '5 · Tesler’s law',
+              figure: 'tesler',
               text: `Every system has a **minimum of complexity** that cannot be removed, only moved. Either the user deals with it, or the app does.
 
 Good design moves it to the app: detect the card type from its number, fill the city from the postcode, pick a sensible default. Do not oversimplify to the point of hiding what people need.`,
@@ -125,6 +130,7 @@ Good design moves it to the app: detect the card type from its number, fill the 
             {
               type: 'learn',
               title: '6 · Law of proximity',
+              figure: 'proximity',
               text: `Elements **close** to each other are seen as a group. Spacing is your first grouping tool, before lines and boxes.
 
 A label must be closer to its own field than to the previous one; a section needs more space above than inside.`,
@@ -132,6 +138,7 @@ A label must be closer to its own field than to the previous one; a section need
             {
               type: 'learn',
               title: '7 · Law of similarity',
+              figure: 'similarity',
               text: `Elements that **look alike** (color, shape, size) are seen as related and expected to behave the same.
 
 So: all links look the same, all buttons of one kind look the same, and something that is not clickable must not look like a button.`,
@@ -139,6 +146,7 @@ So: all links look the same, all buttons of one kind look the same, and somethin
             {
               type: 'learn',
               title: '8 · Law of common region',
+              figure: 'region',
               text: `Elements inside the **same area** (a card, a background, a border) are seen as a group, even if they are far apart.
 
 iOS grouped lists (rounded sections in Settings) use it: each section is one region.`,
@@ -166,6 +174,7 @@ iOS grouped lists (rounded sections in Settings) use it: each section is one reg
             {
               type: 'learn',
               title: '9 · Serial position effect',
+              figure: 'serial',
               text: `In a list, people remember the **first** and **last** items best, the middle ones least.
 
 Put key items at the ends: the most important navigation tabs first and last, the main action at the end of a flow.`,
@@ -173,6 +182,7 @@ Put key items at the ends: the most important navigation tabs first and last, th
             {
               type: 'learn',
               title: '10 · Von Restorff effect',
+              figure: 'restorff',
               text: `Among similar items, the one that **differs** is remembered (also called the isolation effect).
 
 Use it for the one thing that matters: the primary button, a new feature, a warning. If everything is highlighted, nothing is. And do not rely on color alone: some people do not see it.`,
@@ -180,6 +190,7 @@ Use it for the one thing that matters: the primary button, a new feature, a warn
             {
               type: 'learn',
               title: '11 · Peak-end rule',
+              figure: 'peakend',
               text: `People judge an experience by its **most intense moment** (the peak) and by its **end**, not by the average.
 
 Design the best moments carefully (a lesson completed, a payment done) and end flows on a positive note. Painful moments (errors, waiting) are remembered too: make them gentle and helpful.`,
@@ -187,6 +198,7 @@ Design the best moments carefully (a lesson completed, a payment done) and end f
             {
               type: 'learn',
               title: '12 · Doherty threshold',
+              figure: 'doherty',
               text: `Productivity soars when the system answers in under **400 ms**: people stay in the flow.
 
 When real work takes longer, **show** something at once: a pressed state, a skeleton screen, a progress bar, an optimistic update. Perceived speed matters as much as real speed.

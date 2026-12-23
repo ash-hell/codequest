@@ -1,6 +1,7 @@
 // Reading view of a lesson: its cards and the worked solutions of its coding exercises.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Figure } from '../../components/Figure';
 import { BigButton, Card, CodeBlock, RichText } from '../../components/ui';
 import { useLesson } from '../../lib/course-store';
 import { themed, usePalette } from '../../lib/theme';
@@ -26,6 +27,7 @@ export default function ReadLesson() {
         step.type === 'learn' ? (
           <View key={i} style={{ gap: 12 }}>
             <Text style={s.title}>{step.title}</Text>
+            {step.figure && <Figure id={step.figure} />}
             <RichText text={step.text} />
             {step.code && <CodeBlock code={step.code} />}
           </View>

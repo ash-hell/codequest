@@ -1,6 +1,7 @@
 // Settings: appearance (system / light / dark) and accent color.
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KanjiOptions } from '../../components/KanjiOptions';
 import { Card, Icon } from '../../components/ui';
 import { ACCENTS, inset, raised, themed, updateSettings, usePalette, useSettings, type AccentName, type ThemePref } from '../../lib/theme';
 
@@ -75,6 +76,10 @@ export default function Settings() {
           <Text style={{ color: 'white', fontSize: 17, fontWeight: '600' }}>Buttons look like this</Text>
         </View>
       </Card>
+
+      <Text style={s.section}>Kanji reviews</Text>
+      <Card><KanjiOptions /></Card>
+      <Text style={s.note}>You can also change these during a review with the options button.</Text>
 
       <Text style={s.section}>Courses</Text>
       <Pressable onPress={() => router.push('/courses')} accessibilityRole="button" style={({ pressed }) => [pressed && { opacity: 0.8 }]}>

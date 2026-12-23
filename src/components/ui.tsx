@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { currentStreak } from '../lib/progress-logic';
+import { currentStreak, type SortPref } from '../lib/progress-logic';
 import { useProgress } from '../lib/progress';
-import { inset, raised, themed, usePalette } from '../lib/theme';
+import { inset, raised, themed, updateSettings, usePalette, useSettings } from '../lib/theme';
 
 export const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 export { Ionicons as Icon };
@@ -186,5 +186,32 @@ export function OrderExercise({ lines, arranged, onChange, locked }: {
         {order.filter((i) => !arranged.includes(i)).map((i) => chip(i, () => onChange([...arranged, i])))}
       </View>
     </View>
+  );
+}
+
+const SORTS: { value: SortPref; label: string }[] = [
+  { value: 'default', label: 'Default' },
+  { value: 'name', label: 'A–Z' },
+  { value: 'progress', label: 'Most done' },
+  { value: 'least', label: 'Least done' },
+];
+
+/** Sort order of the course lists (Home and Stats share it). */
+export function SortBar() {
+  const p = usePalette();
+  const s = useStyles();
+  const { sort } = useSettings();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, padding: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Sort courses">
+      {SORTS.map((o) => {
+        const on = o.value === sort;
+        return (
+          <Pressable key={o.value} onPress={() => updateSettings({ sort: o.value })} accessibilityRole="radio" accessibilityState={{ checked: on }}
+            style={[on ? inset(p, 3) : raised(p, 3), { borderRadius: 14, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' }]}>
+            <Text style={[s.hint, { fontSize: 15 }, on && { color: p.accent, fontWeight: '600' }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 }

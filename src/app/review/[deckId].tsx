@@ -1,16 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Rating, type Grade } from 'ts-fsrs';
 import { deckCounts, formatInterval, pickNext, renderCard, type NoteType } from '../../kanji/anki';
 import { playAll, stopAudio } from '../../kanji/audio';
 import { HtmlView } from '../../components/HtmlView';
+import { KanjiOptions } from '../../components/KanjiOptions';
 import { Icon } from '../../components/ui';
-import { raised, themed, usePalette, type Palette } from '../../lib/theme';
+import { getSettings, raised, themed, usePalette, useSettings, type Palette } from '../../lib/theme';
 import { imageSrc } from '../../kanji/media';
 import {
-  answerCard, db, newLeft, parseFsrs, schedulerPromise, toQueue, type CardRow, type Deck,
+  answerCard, db, isMature, newLeft, parseFsrs, reviewLeft, scheduler, toQueue, type CardRow, type Deck,
 } from '../../kanji/store';
 
 const BUTTONS: { grade: Grade; label: string; color: (p: Palette) => string }[] = [
@@ -30,8 +31,12 @@ async function inlineImages(html: string) {
   return html;
 }
 
+// plain Japanese sans-serif fonts of each system, instead of the deck's (often a serif or textbook font)
+const NEUTRAL = `.card,.card *{font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI','Yu Gothic',Meiryo,sans-serif!important}`;
+
 type Shown = {
   row: CardRow;
+  furigana: boolean;
   front: string; back: string;
   frontAudio: ReturnType<typeof renderCard>['frontAudio'];
   backAudio: ReturnType<typeof renderCard>['backAudio'];
@@ -50,6 +55,8 @@ export default function Review() {
   const [shown, setShown] = useState<Shown | null | undefined>(undefined); // undefined = loading, null = done
   const [answer, setAnswer] = useState(false);
   const [counts, setCounts] = useState({ newCount: 0, learn: 0, review: 0 });
+  const [options, setOptions] = useState(false);
+  const prefs = useSettings().kanji;
 
   const next = useCallback(async function load(): Promise<void> {
     const d = await db();
@@ -59,8 +66,8 @@ export default function Review() {
     const now = Date.now();
     const queue = cards.map(toQueue);
     setDeck(dk);
-    setCounts(deckCounts(queue, now, newLeft(dk, now)));
-    const pick = pickNext(queue, now, newLeft(dk, now));
+    setCounts(deckCounts(queue, now, newLeft(dk, now), reviewLeft(dk, now)));
+    const pick = pickNext(queue, now, newLeft(dk, now), reviewLeft(dk, now));
     if (!pick) return setShown(null);
     const row = cards.find((c) => c.id === pick.id)!;
     const note = await d.getFirstAsync<{ mid: number; flds: string }>('SELECT mid, flds FROM notes WHERE id = ?', row.nid);
@@ -71,22 +78,25 @@ export default function Review() {
       return load();
     }
     const nt = JSON.parse(ntRow.json) as NoteType;
-    const r = renderCard(nt, note.flds.split('\x1f'), row.ord);
-    const scheduler = await schedulerPromise;
+    const f = getSettings().kanji.furigana;
+    const furigana = f === 'always' || (f === 'immature' && !isMature(row));
+    const r = renderCard(nt, note.flds.split('\x1f'), row.ord, furigana);
     const intervals: Shown['intervals'] = {};
-    for (const p of scheduler.preview({ card: parseFsrs(row.fsrs), now: new Date(now) })) {
+    for (const p of (await scheduler()).preview({ card: parseFsrs(row.fsrs), now: new Date(now) })) {
       intervals[p.grade] = formatInterval(p.card.dueAt.getTime() - now);
     }
     setShown({
-      row, css: nt.css, intervals,
+      row, furigana, css: nt.css, intervals,
       front: await inlineImages(r.front), back: await inlineImages(r.back),
       frontAudio: r.frontAudio, backAudio: r.backAudio,
     });
     setAnswer(false);
-    playAll(r.frontAudio);
+    if (getSettings().kanji.autoplay) playAll(r.frontAudio);
   }, [deckId]);
 
   useEffect(() => { next(); return stopAudio; }, [next]);
+  // options may have changed during the review: redraw the card (furigana) and recount the limits
+  const closeOptions = () => { setOptions(false); next(); };
 
   async function grade(g: Grade) {
     if (!shown || !deck) return;
@@ -100,8 +110,8 @@ export default function Review() {
     if (shown) playAll(shown.backAudio);
   }
 
-  const html = shown && `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{margin:20px;font-family:-apple-system,Roboto,sans-serif;font-size:20px;text-align:center;color:${p.text};background:${p.bg}}${shown.css}</style></head>
+  const html = shown && `<!doctype html><html lang="ja"><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:20px;font-family:-apple-system,Roboto,sans-serif;font-size:20px;text-align:center;color:${p.text};background:${p.bg}}${shown.css}${prefs.font === 'neutral' ? NEUTRAL : ''}</style></head>
 <body class="card card${shown.row.ord + 1}">${answer ? shown.back : shown.front}</body></html>`;
 
   return (
@@ -114,7 +124,22 @@ export default function Review() {
         <Text style={[s.count, { color: p.dark ? '#4C9EFF' : '#0060DF' }]}>{counts.newCount}</Text>
         <Text style={[s.count, { color: p.danger }]}>{counts.learn}</Text>
         <Text style={[s.count, { color: p.success }]}>{counts.review}</Text>
+        <Pressable onPress={() => setOptions(true)} accessibilityRole="button" accessibilityLabel="Review options" hitSlop={8} style={s.close}>
+          <Icon name="options-outline" size={20} color={p.secondary} />
+        </Pressable>
       </View>
+
+      <Modal visible={options} animationType="slide" presentationStyle="pageSheet" onRequestClose={closeOptions}>
+        <View style={s.screen}>
+          <View style={[s.header, { paddingVertical: 16 }]}>
+            <Text style={s.title}>Review options</Text>
+            <Pressable onPress={closeOptions} accessibilityRole="button" hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Text style={[s.showText, { color: p.accent }]}>Done</Text>
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}><KanjiOptions /></ScrollView>
+        </View>
+      </Modal>
 
       {shown === null ? (
         <View style={s.done}>

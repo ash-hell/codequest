@@ -1,11 +1,12 @@
 // Vérifie les exercices Python et Rust : la solution passe, le code de départ échoue.
 // Python : `python` local avec pandas (ou PYTHON=chemin). Rust : play.rust-lang.org (connexion nécessaire).
-// Usage : node scripts/check-solutions.mjs [python|rust]
+// C++: godbolt.org.
+// Usage : node scripts/check-solutions.mjs [python|rust|cpp]
 import { spawnSync } from 'node:child_process';
 import { builtInCourses as courses } from '../src/lib/courses.ts';
-import { JS_HARNESS, pythonProgram, rustProgram } from '../src/lib/runner.ts';
+import { CPP_ERROR, CPP_URL, cppProgram, cppRequest, JS_HARNESS, pythonProgram, rustProgram } from '../src/lib/runner.ts';
 
-const { parseOutput } = new Function(JS_HARNESS + '; return { parseOutput };')();
+const { parseOutput, cppError } = new Function(JS_HARNESS + ';' + CPP_ERROR + '; return { parseOutput, cppError };')();
 const only = process.argv[2];
 
 function runPython(src) {
@@ -22,11 +23,21 @@ async function runRust(code) {
   return parseOutput(j.stdout ?? '', j.success ? null : j.stderr);
 }
 
+async function runCpp(source) {
+  const res = await fetch(CPP_URL, {
+    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(cppRequest(source)),
+  });
+  const j = await res.json();
+  return parseOutput((j.stdout ?? []).map((x) => x.text).join('\n'), cppError(j));
+}
+
 let failures = 0;
 for (const course of courses) for (const unit of course.units) for (const lesson of unit.lessons) {
   for (const step of lesson.steps) {
-    if (step.type !== 'code' || !['python', 'rust'].includes(step.lang) || (only && only !== step.lang)) continue;
-    const run = (code) => step.lang === 'python' ? runPython(pythonProgram(step, code)) : runRust(rustProgram(step, code));
+    if (step.type !== 'code' || !['python', 'rust', 'cpp'].includes(step.lang) || (only && only !== step.lang)) continue;
+    const run = (code) => step.lang === 'python' ? runPython(pythonProgram(step, code))
+      : step.lang === 'cpp' ? runCpp(cppProgram(step, code)) : runRust(rustProgram(step, code));
     const ok = await run(step.solution);
     const ko = await run(step.starter);
     const good = ok.ok && !ko.ok;

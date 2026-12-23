@@ -15,6 +15,10 @@ export type ProgressState = {
   /** Coding exercises passed, and how many on the first run. */
   solved: number;
   firstTry: number;
+  /** Per course: [answers right the first time, answers checked], for the mastery chart. */
+  answers: Record<string, [number, number]>;
+  /** Best JLPT practice test score per level, in %. */
+  jlpt: Record<string, number>;
 };
 
 export const initialState = (): ProgressState => ({
@@ -28,6 +32,8 @@ export const initialState = (): ProgressState => ({
   days: {},
   solved: 0,
   firstTry: 0,
+  answers: {},
+  jlpt: {},
 });
 
 export const dayKey = (t: number, offsetDays = 0) => {
@@ -65,3 +71,28 @@ export const nextLessonId = (s: ProgressState, lessonIds: string[]) =>
 
 export const solveExercise = (s: ProgressState, firstTry: boolean): ProgressState =>
   ({ ...s, solved: s.solved + 1, firstTry: s.firstTry + (firstTry ? 1 : 0) });
+
+export function recordAnswer(s: ProgressState, courseId: string, right: boolean): ProgressState {
+  const [r, n] = s.answers[courseId] ?? [0, 0];
+  return { ...s, answers: { ...s.answers, [courseId]: [r + (right ? 1 : 0), n + 1] } };
+}
+
+/** How much of a course is mastered (0–1): the share of lessons done, weighted by first-try accuracy. */
+export function mastery(s: ProgressState, courseId: string, lessonIds: string[]) {
+  if (!lessonIds.length) return 0;
+  const done = lessonIds.filter((id) => s.completed.includes(id)).length / lessonIds.length;
+  const [r, n] = s.answers[courseId] ?? [0, 0];
+  return done * (n ? r / n : 1);
+}
+
+export type SortPref = 'default' | 'name' | 'progress' | 'least';
+/** Sorts courses for Home and Stats; `done` is the share of lessons finished (0–1). */
+export function sortCourses<T extends { title: string; order: number }>(list: T[], pref: SortPref, done: (c: T) => number) {
+  const by: Record<SortPref, (a: T, b: T) => number> = {
+    default: (a, b) => a.order - b.order,
+    name: (a, b) => a.title.localeCompare(b.title),
+    progress: (a, b) => done(b) - done(a) || a.order - b.order,
+    least: (a, b) => done(a) - done(b) || a.order - b.order,
+  };
+  return [...list].sort(by[pref]);
+}

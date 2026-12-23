@@ -2,13 +2,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Card, Icon, ProgressBar, safeIcon, type IconName } from '../../components/ui';
+import { Radar } from '../../components/Radar';
+import { Card, Icon, ProgressBar, safeIcon, SortBar, type IconName } from '../../components/ui';
 import { kanjiStats, type KanjiStats } from '../../kanji/store';
 import { useCourses } from '../../lib/course-store';
 import { lessonsOf } from '../../lib/courses';
-import { currentStreak, dayKey, nextLessonId } from '../../lib/progress-logic';
+import { currentStreak, dayKey, mastery, nextLessonId, sortCourses } from '../../lib/progress-logic';
 import { useProgress } from '../../lib/progress';
-import { inset, raised, themed, usePalette } from '../../lib/theme';
+import { inset, raised, themed, usePalette, useSettings } from '../../lib/theme';
 
 const WEEKS = 15;
 
@@ -54,6 +55,14 @@ export default function Stats() {
   const codeTotal = all.reduce((n, l) => n + l.steps.filter((x) => x.type === 'code').length, 0);
   const streak = currentStreak(pr, now);
   const activeDays = Object.keys(pr.days).length;
+  const { sort } = useSettings();
+  const doneOf = (c: (typeof courses)[number]) => lessonsOf(c).filter((l) => pr.completed.includes(l.id)).length;
+  const share = (c: (typeof courses)[number]) => doneOf(c) / Math.max(1, lessonsOf(c).length);
+  // worked: lessons finished, relative to the most worked course; mastered: share done × first-try accuracy
+  const mostDone = Math.max(1, ...courses.map(doneOf));
+  const worked = courses.map((c) => doneOf(c) / mostDone);
+  const mastered = courses.map((c) => mastery(pr, c.id, lessonsOf(c).map((l) => l.id)));
+  const accent2 = '#FF9500';
 
   // activity grid: one column per week, oldest first, today in the last column
   const today = new Date(now).getDay(); // 0 = Sunday
@@ -96,8 +105,21 @@ export default function Stats() {
         </Text>
       </Card>
 
+      <Text style={s.section}>Strengths</Text>
+      <Card style={{ gap: 10 }}>
+        {courses.length >= 3 ? (
+          <Radar axes={courses.map((c) => c.title)} palette={p}
+            series={[{ label: 'Most worked', color: p.accent, values: worked }, { label: 'Mastered', color: accent2, values: mastered }]} />
+        ) : <Text style={s.empty}>Show at least three courses to draw the chart.</Text>}
+        <View style={[s.row, { flexWrap: 'wrap' }]}>
+          <View style={[s.cell, { backgroundColor: p.accent }]} /><Text style={s.caption}>Most worked (lessons done)</Text>
+          <View style={[s.cell, { backgroundColor: accent2 }]} /><Text style={s.caption}>Mastered (done × first-try accuracy)</Text>
+        </View>
+      </Card>
+
       <Text style={s.section}>Courses</Text>
-      {courses.map((course) => {
+      <SortBar />
+      {sortCourses(courses, sort, share).map((course) => {
         const lessons = lessonsOf(course);
         const n = lessons.filter((l) => pr.completed.includes(l.id)).length;
         const nextId = nextLessonId(pr, lessons.map((l) => l.id));

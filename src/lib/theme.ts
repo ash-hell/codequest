@@ -4,6 +4,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
+import type { SortPref } from './progress-logic';
 
 export type ThemePref = 'system' | 'light' | 'dark';
 
@@ -67,8 +68,23 @@ export const ACCENTS = {
 } as const;
 export type AccentName = keyof typeof ACCENTS;
 
-type Settings = { theme: ThemePref; accent: AccentName };
-let settings: Settings = { theme: 'system', accent: 'blue' };
+export type FuriganaPref = 'never' | 'immature' | 'always';
+/** Kanji review options (like Anki's deck options), shared by every deck. */
+export type KanjiPrefs = {
+  /** Furigana on the question side: never, only on cards that are not mature yet (stability < 21 days), or always. */
+  furigana: FuriganaPref;
+  /** 'deck' = the deck's own font; 'neutral' = a plain sans-serif Japanese font. */
+  font: 'deck' | 'neutral';
+  /** Play the question side's audio as soon as the card shows. */
+  autoplay: boolean;
+  newPerDay: number;
+  reviewsPerDay: number;
+  /** FSRS desired retention. */
+  retention: number;
+};
+type Settings = { theme: ThemePref; accent: AccentName; kanji: KanjiPrefs; sort: SortPref };
+export const KANJI_DEFAULTS: KanjiPrefs = { furigana: 'never', font: 'deck', autoplay: true, newPerDay: 20, reviewsPerDay: 200, retention: 0.9 };
+let settings: Settings = { theme: 'system', accent: 'blue', kanji: KANJI_DEFAULTS, sort: 'default' };
 const listeners = new Set<() => void>();
 
 function apply(next: Settings) {
@@ -86,6 +102,8 @@ export async function loadSettings() {
     apply({
       theme: ['system', 'light', 'dark'].includes(v.theme) ? v.theme : 'system',
       accent: v.accent in ACCENTS ? v.accent : 'blue',
+      kanji: { ...KANJI_DEFAULTS, ...v.kanji },
+      sort: ['default', 'name', 'progress', 'least'].includes(v.sort) ? v.sort : 'default',
     });
   } catch { /* invalid settings: keep the defaults */ }
 }
@@ -94,6 +112,10 @@ export function updateSettings(change: Partial<Settings>) {
   apply({ ...settings, ...change });
   AsyncStorage.setItem('settings', JSON.stringify(settings)).catch(() => {});
 }
+
+export const updateKanji = (change: Partial<KanjiPrefs>) => updateSettings({ kanji: { ...settings.kanji, ...change } });
+/** Read outside React (the kanji scheduler). */
+export const getSettings = () => settings;
 
 export const useSettings = () =>
   useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => settings);

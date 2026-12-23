@@ -11,6 +11,8 @@ import python from '../courses/python.ts';
 import hlsl from '../courses/hlsl.ts';
 import cleanCode from '../courses/clean-code.ts';
 import uxDesign from '../courses/ux-design.ts';
+import cppUnreal from '../courses/cpp-unreal.ts';
+import japanese from '../courses/japanese/index.ts';
 import jsPractice from '../courses/practice/javascript.ts';
 import reactPractice from '../courses/practice/react.ts';
 import threePractice from '../courses/practice/threejs.ts';
@@ -22,9 +24,11 @@ import pyBasicsPractice from '../courses/practice/python.ts';
 import hlslPractice from '../courses/practice/hlsl.ts';
 import cleanPractice from '../courses/practice/clean-code.ts';
 import uxPractice from '../courses/practice/ux-design.ts';
+import cppPractice from '../courses/practice/cpp-unreal.ts';
 
 // Le cours célèbre dont chaque cours reprend le programme.
 const BASED_ON: Record<string, Link> = {
+  'cpp-unreal': { title: 'learncpp.com + Epic’s Programming with C++ in Unreal Engine', url: 'https://dev.epicgames.com/documentation/en-us/unreal-engine/programming-with-cplusplus-in-unreal-engine' },
   'ux-design': { title: 'Laws of UX + Apple Human Interface Guidelines', url: 'https://lawsofux.com/' },
   'clean-code': { title: 'Refactoring.Guru – Refactoring and design patterns', url: 'https://refactoring.guru/' },
   hlsl: { title: 'The Book of Shaders (in HLSL)', url: 'https://thebookofshaders.com/' },
@@ -69,6 +73,9 @@ export const builtInCourses: Course[] = [
   withPractice(hlsl, hlslPractice),
   withPractice(cleanCode, cleanPractice),
   withPractice(uxDesign, uxPractice),
+  withPractice(cppUnreal, cppPractice),
+  // generated lessons already carry their source; no coding exercises
+  { ...japanese, basedOn: { title: 'Guide du japonais – JLPT N5 to N2 grammar sheets', url: 'https://guidedujaponais.fr/' } },
 ].sort((a, b) => a.order - b.order);
 
 export const lessonsOf = (course: Course) => course.units.flatMap((u) => u.lessons);

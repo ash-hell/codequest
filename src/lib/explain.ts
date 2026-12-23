@@ -51,7 +51,18 @@ const HLSL_RULES: Rule[] = [
   [/WebGL is not available/, () => 'This device cannot draw shaders (WebGL is off). Try another browser or the phone app.'],
 ];
 
-const RULES: Record<CodeStep['lang'], Rule[]> = { js: JS_RULES, jsx: JS_RULES, three: JS_RULES, python: PY_RULES, rust: RUST_RULES, hlsl: HLSL_RULES };
+const CPP_RULES: Rule[] = [
+  [/'(\w+)' was not declared in this scope/, (m) => `\`${m[1]}\` is unknown here: check its spelling, declare it before use, or add its namespace (std::).`],
+  [/expected '([;})\]])' before/, (m) => `A \`${m[1]}\` is missing just before the line given: often the ; at the end of the previous statement.`],
+  [/no matching function for call to/, () => 'No function accepts these arguments: check their number and types (int, float, std::string, a pointer or a reference).'],
+  [/cannot convert|invalid conversion/, () => 'Two types do not match, for example a pointer where a value is expected. Add * to read through a pointer, or & to take an address.'],
+  [/has no member named '(\w+)'/, (m) => `This type has no \`${m[1]}\`: check the spelling, and use . on an object but -> on a pointer.`],
+  [/pure virtual|abstract/, () => 'The class still has a pure virtual function (= 0): override it in the derived class before creating objects.'],
+  [/Segmentation fault|signal 11|Exited with code 139/, () => 'The program read memory it does not own: a null or dangling pointer, or an index out of range.'],
+  [/error:/, () => 'The compiler refused the code. Read the first “error:” line: “line N” is the line of your code.'],
+];
+
+const RULES: Record<CodeStep['lang'], Rule[]> = { js: JS_RULES, jsx: JS_RULES, three: JS_RULES, python: PY_RULES, rust: RUST_RULES, hlsl: HLSL_RULES, cpp: CPP_RULES };
 
 /** One or two sentences about the most important problem in the output, or null if all went well. */
 export function explainFailure(lang: CodeStep['lang'], lines: OutputLine[]): string | null {

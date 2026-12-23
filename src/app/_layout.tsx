@@ -27,6 +27,7 @@ export default function Layout() {
         <Stack.Screen name="courses/[id]" options={{ title: 'Edit course' }} />
         <Stack.Screen name="lesson/[id]" options={{ presentation: 'fullScreenModal', headerShown: false }} />
         <Stack.Screen name="review/[deckId]" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        <Stack.Screen name="jlpt/[level]" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );

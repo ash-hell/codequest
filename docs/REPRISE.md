@@ -1,6 +1,29 @@
 # Reprendre le projet CodeQuest
 
-État au **22 décembre 2026 (soir)**. À lire avant de reprendre le travail.
+État au **24 décembre 2026**. À lire avant de reprendre le travail.
+
+## Ajouts du 24 décembre 2026 (pas encore testés sur téléphone, pas encore commités)
+
+- **Kanji** : options façon Anki dans Settings et pendant la révision (bouton réglages en haut à droite) :
+  furigana au recto (jamais / cartes pas mûres / toujours — `withFurigana` dans `kanji/anki.ts` retrouve le champ
+  avec lectures `漢字[かんじ]` qui correspond au champ affiché), police japonaise du paquet ou neutre (sans-serif
+  système), son du recto automatique ou non, nouvelles cartes / révisions max par jour, rétention FSRS.
+  Réglages dans `lib/theme.ts` (`kanji`), composant `components/KanjiOptions.tsx`. Colonnes `revDay`/`revDone`
+  ajoutées à la table `decks`. Les polices du paquet (plusieurs Mo) ne sont toujours pas chargées.
+- **Tri** des cours (Home et Stats, réglage partagé) et **radar** « Strengths » dans Stats (SVG dans `HtmlView`,
+  `components/Radar.tsx`) : leçons faites (relatif au cours le plus travaillé) et maîtrise (part faite × réussite
+  du premier coup, comptée par cours dans `progress.answers`).
+- **C++ for Unreal Engine** (`courses/cpp-unreal.ts`, 12 leçons, 11 exercices) : nouveau langage `cpp` compilé
+  sur godbolt.org (`runner.ts`) ; `node scripts/check-solutions.mjs cpp` : les 11 OK.
+- **Japanese grammar (JLPT N5–N2)** : `courses/japanese/` — 259 points (listes des fiches PDF de l'utilisateur,
+  qui ne contenaient que les titres ; explications et exemples rédigés), leçons générées (5 points par leçon,
+  phrases à trou). **Tests JLPT** (onglet Kanji → N5…N2, écran `app/jlpt/[level].tsx`) : 20 questions tirées
+  au hasard à chaque fois, meilleur score gardé dans `progress.jlpt`. Limite : un distracteur tiré d'un autre
+  point peut parfois être aussi acceptable (la traduction affichée lève la plupart des ambiguïtés).
+- **Leçon sauvegardée** (`lib/drafts.ts`) : étape, erreurs et code tapé, repris si l'appli est mise en pause ou tuée.
+- **Clavier** : `KeyboardAvoidingView behavior="padding"` dans la leçon (doc Expo SDK 58), éditeur limité à 300 pt
+  de haut, bouton pour fermer le clavier.
+- **UI/UX** : 12 illustrations originales (SVG, `components/Figure.tsx`, champ `figure` des fiches). Le cours UI/UX n'a plus d'exercices de code (à la demande : fiches, illustrations et QCM seulement).
 
 ## Objectif
 

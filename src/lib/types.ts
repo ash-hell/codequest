@@ -6,6 +6,8 @@ export type Step =
       /** Paragraphes séparés par une ligne vide ; `code` en ligne et **gras** ; lignes « - » = liste. */
       text: string;
       code?: string;
+      /** Illustration drawn under the card (see components/Figure.tsx). */
+      figure?: string;
     }
   | {
       type: 'choice';
@@ -38,8 +40,8 @@ export type Step =
 /** Exercice où l'on écrit du code (format Codecademy), exécuté puis vérifié par des tests (voir lib/runner.ts). */
 export type CodeStep = {
   type: 'code';
-  /** js = JavaScript ; jsx = JavaScript + JSX (mini React) ; three = JavaScript + Three.js ; hlsl = pixel shader, tests in JS read pixels with rgb(u, v) and compare with expectNear. */
-  lang: 'js' | 'jsx' | 'three' | 'python' | 'rust' | 'hlsl';
+  /** js = JavaScript ; jsx = JavaScript + JSX (mini React) ; three = JavaScript + Three.js ; hlsl = pixel shader, tests in JS read pixels with rgb(u, v) and compare with expectNear; cpp = C++20 compiled on godbolt.org, tests contain int main() calling check(condition, "message"). */
+  lang: 'js' | 'jsx' | 'three' | 'python' | 'rust' | 'hlsl' | 'cpp';
   /** Consigne (même mise en forme que le texte des fiches). */
   prompt: string;
   /** Code de départ affiché dans l'éditeur. */

@@ -7,16 +7,23 @@ import {
   ankiDayKey, ankiToFsrs, isZstd, parseMediaIndex, prepareCollection, readCollection, type QueueCard,
 } from './anki';
 import { prepareMedia, saveMedia } from './media';
+import { getSettings } from '../lib/theme';
 
-// Même modèle et mêmes étapes par défaut qu'Anki avec FSRS activé.
-export const schedulerPromise = DefaultScheduler({
+// Même modèle et mêmes étapes par défaut qu'Anki avec FSRS activé ; rétention choisie dans les réglages.
+const schedulers = new Map<number, ReturnType<typeof makeScheduler>>();
+const makeScheduler = (desiredRetention: number) => DefaultScheduler({
   version: 'FSRS-6',
-  desiredRetention: 0.9,
+  desiredRetention,
   learningSteps: ['1m', '10m'],
   relearningSteps: ['10m'],
   enableFuzz: true,
 });
-type Scheduler = Awaited<typeof schedulerPromise>;
+export function scheduler() {
+  const r = getSettings().kanji.retention;
+  if (!schedulers.has(r)) schedulers.set(r, makeScheduler(r));
+  return schedulers.get(r)!;
+}
+type Scheduler = Awaited<ReturnType<typeof makeScheduler>>;
 export type FsrsCard = ReturnType<Scheduler['newCard']>;
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -30,15 +37,23 @@ export function db() {
         suspended INTEGER, newPos INTEGER, due INTEGER, state INTEGER, fsrs TEXT);
       CREATE INDEX IF NOT EXISTS cards_did ON cards (did);
     `);
+    // reviews done today, for the daily review limit (column added after the first release)
+    for (const col of ['revDay TEXT', 'revDone INTEGER DEFAULT 0']) {
+      await d.execAsync(`ALTER TABLE decks ADD COLUMN ${col}`).catch(() => { /* already there */ });
+    }
     return d;
   });
   return dbPromise;
 }
 
-export type Deck = { id: number; name: string; newPerDay: number; newDay: string | null; newDone: number };
+export type Deck = { id: number; name: string; newPerDay: number; newDay: string | null; newDone: number; revDay: string | null; revDone: number };
 export type CardRow = { id: number; nid: number; did: number; ord: number; suspended: number; newPos: number; due: number; state: number; fsrs: string };
 
-export const newLeft = (d: Deck, now: number) => d.newPerDay - (d.newDay === ankiDayKey(now) ? d.newDone : 0);
+// limits come from Settings → Kanji (the deck's own limit is kept from the import but not used)
+export const newLeft = (d: Deck, now: number) => getSettings().kanji.newPerDay - (d.newDay === ankiDayKey(now) ? d.newDone : 0);
+export const reviewLeft = (d: Deck, now: number) => getSettings().kanji.reviewsPerDay - (d.revDay === ankiDayKey(now) ? d.revDone : 0);
+/** Mature like Anki: 21 days of stability or more. */
+export const isMature = (row: CardRow) => row.state === 2 && parseFsrs(row.fsrs).stability >= 21;
 export const toQueue = (c: CardRow): QueueCard => ({ id: c.id, newPos: c.newPos, suspended: !!c.suspended, state: c.state, due: c.due });
 
 export function parseFsrs(json: string): FsrsCard {
@@ -47,9 +62,8 @@ export function parseFsrs(json: string): FsrsCard {
 }
 
 export async function answerCard(row: CardRow, deck: Deck, grade: Grade) {
-  const scheduler = await schedulerPromise;
   const now = Date.now();
-  const { card } = scheduler.review({ card: parseFsrs(row.fsrs), now: new Date(now), grade });
+  const { card } = (await scheduler()).review({ card: parseFsrs(row.fsrs), now: new Date(now), grade });
   const d = await db();
   await d.runAsync('UPDATE cards SET fsrs = ?, due = ?, state = ? WHERE id = ?',
     JSON.stringify(card), card.dueAt.getTime(), card.state, row.id);
@@ -57,6 +71,10 @@ export async function answerCard(row: CardRow, deck: Deck, grade: Grade) {
     const today = ankiDayKey(now);
     await d.runAsync('UPDATE decks SET newDay = ?, newDone = ? WHERE id = ?',
       today, (deck.newDay === today ? deck.newDone : 0) + 1, deck.id);
+  } else if (row.state === 2) {
+    const today = ankiDayKey(now);
+    await d.runAsync('UPDATE decks SET revDay = ?, revDone = ? WHERE id = ?',
+      today, (deck.revDay === today ? deck.revDone : 0) + 1, deck.id);
   }
 }
 
@@ -101,7 +119,7 @@ export async function importApkg(apkg: Uint8Array, onProgress?: (msg: string) =>
   }
 
   onProgress?.('Saving…');
-  const scheduler = await schedulerPromise;
+  const sched = await scheduler();
   const now = Date.now();
   const usedDecks = new Set(col.cards.map((c) => c.did));
   const d = await db();
@@ -122,7 +140,7 @@ export async function importApkg(apkg: Uint8Array, onProgress?: (msg: string) =>
     try {
       for (const n of col.notes) await noteStmt.executeAsync(n.id, n.mid, n.flds);
       for (const c of col.cards) {
-        const base = scheduler.newCard({ now: new Date(now), cardId: c.id });
+        const base = sched.newCard({ now: new Date(now), cardId: c.id });
         const fsrs = ankiToFsrs(c, col.crt, col.last.get(c.id), base, now) as FsrsCard;
         await cardStmt.executeAsync(c.id, c.nid, c.did, c.ord, c.queue === -1 ? 1 : 0,
           c.type === 0 ? c.due : 0, fsrs.dueAt.getTime(), fsrs.state, JSON.stringify(fsrs));

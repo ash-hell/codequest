@@ -1,13 +1,15 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CodeExercise } from '../../components/CodeExercise';
+import { Figure } from '../../components/Figure';
 import { BigButton, ChoiceExercise, CodeBlock, Icon, OrderExercise, ProgressBar, RichText } from '../../components/ui';
 import { normalizeAnswer } from '../../lib/course-import';
 import { useLesson } from '../../lib/course-store';
-import { currentStreak, DAILY_GOAL, doneToday, finishLesson, solveExercise } from '../../lib/progress-logic';
+import { clearDraft, readDraft, saveDraft } from '../../lib/drafts';
+import { currentStreak, DAILY_GOAL, doneToday, finishLesson, recordAnswer, solveExercise } from '../../lib/progress-logic';
 import { updateProgress, useProgress } from '../../lib/progress';
 import { inset, raised, themed, usePalette } from '../../lib/theme';
 import type { Exercise, Step } from '../../lib/types';
@@ -70,12 +72,34 @@ export default function LessonScreen() {
   const [typed, setTyped] = useState('');
   const [now] = useState(Date.now); // read once per mount: render stays pure
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [code, setCode] = useState<Record<string, string>>({});
+  const [restored, setRestored] = useState(false);
   const navigation = useNavigation();
   // leaving mid-lesson (close button, back gesture, Android back) asks for confirmation
   const inProgress = !!found && position > 0 && position < found.lesson.steps.length + extra.length;
-  usePreventRemove(inProgress, ({ data }) => confirmQuit(() => navigation.dispatch(data.action)));
+  usePreventRemove(inProgress, ({ data }) => confirmQuit(() => { clearDraft(id); navigation.dispatch(data.action); }));
+
+  // resume where the lesson stopped (the app was paused, closed or killed by the system)
+  const steps = found?.lesson.steps;
+  useEffect(() => {
+    if (!steps) return;
+    readDraft(id).then((d) => {
+      const again = d?.extra.map((i) => steps[i]).filter(Boolean) ?? [];
+      if (d && d.position > 0 && d.position < steps.length + again.length) {
+        setExtra(again);
+        setPosition(d.position);
+        setMistakes(d.mistakes);
+        setCode(d.code ?? {});
+      }
+      setRestored(true);
+    });
+  }, [id, steps]);
+  useEffect(() => {
+    if (restored && steps && inProgress) saveDraft(id, { position, extra: extra.map((x) => steps.indexOf(x)), mistakes, code });
+  }, [restored, steps, inProgress, id, position, extra, mistakes, code]);
 
   if (!found) return <Text style={{ padding: 20, color: p.text }}>Lesson not found</Text>;
+  if (!restored) return <SafeAreaView style={s.screen} />;
   const { course, lesson } = found;
   const queue = [...lesson.steps, ...extra];
   const color = p.accent;
@@ -96,6 +120,8 @@ export default function LessonScreen() {
       // compare text: two identical lines stay interchangeable
       : arranged.map((i) => ex.options[i]).join('\n') === ex.options.join('\n');
     buzz(ok);
+    // a missed exercise that comes back is not counted twice
+    if (lesson.steps.includes(ex) && !extra.includes(ex)) updateProgress((st) => recordAnswer(st, course.id, ok));
     if (!ok) {
       setMistakes((m) => m + 1);
       setExtra((q) => [...q, ex]); // a missed exercise comes back at the end
@@ -110,7 +136,10 @@ export default function LessonScreen() {
     setResult(null);
     setReviewOpen(false);
     setPosition(position + 1);
-    if (position + 1 >= queue.length) updateProgress((st, now) => finishLesson(st, course.id, lesson.id, xpEarned, now));
+    if (position + 1 >= queue.length) {
+      clearDraft(lesson.id);
+      updateProgress((st, now) => finishLesson(st, course.id, lesson.id, xpEarned, now));
+    }
   }
 
   if (finished) {
@@ -142,7 +171,9 @@ export default function LessonScreen() {
         )}
       </View>
 
-      <ScrollView key={position} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 18, paddingVertical: 8 }}>
+      {/* edge-to-edge on Android and iOS alike: padding keeps the editor, its symbol keys and the hints above the keyboard */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, gap: 16 }}>
+      <ScrollView key={position} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ gap: 18, paddingVertical: 8 }}>
         {explanation?.type === 'learn' && (
           <>
             <Pressable onPress={() => setReviewOpen(!reviewOpen)} accessibilityRole="button" style={s.reviewLink}>
@@ -162,6 +193,7 @@ export default function LessonScreen() {
           <>
             <Text style={[s.kicker, { color }]}>READ</Text>
             <Text style={s.prompt}>{step.title}</Text>
+            {step.figure && <Figure id={step.figure} />}
             <RichText text={step.text} />
             {step.code && <CodeBlock code={step.code} />}
           </>
@@ -171,9 +203,11 @@ export default function LessonScreen() {
             <CodeExercise
               step={step}
               color={color}
+              initialCode={code[position]}
+              onCodeChange={(c) => setCode((all) => ({ ...all, [position]: c }))}
               onSolved={(firstTry) => {
                 if (!firstTry) setMistakes((m) => m + 1);
-                updateProgress((st) => solveExercise(st, firstTry));
+                updateProgress((st) => recordAnswer(solveExercise(st, firstTry), course.id, firstTry));
                 buzz(true);
                 setResult(true);
               }}
@@ -232,6 +266,7 @@ export default function LessonScreen() {
           <BigButton title="Continue" color={color} onPress={next} />
         </View>
       )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

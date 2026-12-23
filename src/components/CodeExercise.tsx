@@ -1,7 +1,7 @@
 // Coding exercise, Codecademy style: instructions, editor with completion and a symbol bar, Run, output and tests;
 // a hint after one failed run, the solution after two. The code runs in an isolated page (lib/runner.ts).
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { applySuggestion, commonMistake, suggest } from '../lib/completion';
 import { explainFailure, type OutputLine } from '../lib/explain';
 import { sandboxHtml, TIMEOUT_MS } from '../lib/runner';
@@ -10,7 +10,7 @@ import type { CodeStep } from '../lib/types';
 import { HtmlView } from './HtmlView';
 import { BigButton, Icon, mono, RichText } from './ui';
 
-const LANG = { js: 'JavaScript', jsx: 'React (JSX)', three: 'Three.js', python: 'Python', rust: 'Rust', hlsl: 'HLSL' };
+const LANG = { js: 'JavaScript', jsx: 'React (JSX)', three: 'Three.js', python: 'Python', rust: 'Rust', hlsl: 'HLSL', cpp: 'C++' };
 const TAB = '⇥';
 const JS_KEYS = [TAB, '`', '${', '{', '}', '(', ')', '[', ']', ';', '=', '=>', '"', "'", '<', '>', '.', ',', ':', '!', '&&', '||', '+', '-', '*', '/', '%'];
 // symbols that are hard to reach on a phone keyboard, per language
@@ -19,6 +19,7 @@ const KEYS: Record<CodeStep['lang'], string[]> = {
   python: [TAB, '(', ')', '[', ']', '{', '}', ':', '=', '==', '"', "'", '.', ',', '<', '>', '#', '_', '+', '-', '*', '/', '%'],
   hlsl: [TAB, '{', '}', '(', ')', ';', '.', ',', '=', '*', '+', '-', '/', '<', '>', ':', '?', '[', ']', '_'],
   rust: [TAB, '{', '}', '(', ')', ';', '&', '::', '->', '<', '>', '[', ']', '=', '"', '.', ',', ':', '!', '|', '_', '?', '*', '+', '-'],
+  cpp: [TAB, '{', '}', '(', ')', ';', '::', '->', '&', '*', '<', '>', '[', ']', '=', '"', '.', ',', ':', '!', '#', '_', '+', '-', '/'],
 };
 
 type Status = 'idle' | 'running' | 'failed' | 'timeout' | 'passed';
@@ -28,7 +29,8 @@ const useStyles = themed((p) => StyleSheet.create({
   lang: { fontSize: 13, fontWeight: '600', color: p.secondary },
   reset: { fontSize: 15, color: p.accent, paddingVertical: 6 },
   editor: {
-    minHeight: 200, padding: 14, borderRadius: 16, backgroundColor: p.codeBg, color: p.codeText,
+    // capped: a long program scrolls inside, so the keys and hints below stay reachable with the keyboard open
+    minHeight: 200, maxHeight: 300, padding: 14, borderRadius: 16, backgroundColor: p.codeBg, color: p.codeText,
     fontFamily: mono, fontSize: 15, lineHeight: 21, textAlignVertical: 'top', outlineWidth: 0, outlineColor: 'transparent',
   },
   keys: { gap: 8, paddingVertical: 6, paddingHorizontal: 2 },
@@ -47,13 +49,17 @@ const useStyles = themed((p) => StyleSheet.create({
   link: { fontSize: 15, fontWeight: '600', paddingVertical: 6 },
 }));
 
-export function CodeExercise({ step, color, onSolved }: {
+export function CodeExercise({ step, color, onSolved, initialCode, onCodeChange }: {
   step: CodeStep; color: string; onSolved: (firstTry: boolean) => void;
+  /** Code saved from an earlier session (the lesson was paused); the starter otherwise. */
+  initialCode?: string;
+  onCodeChange?: (code: string) => void;
 }) {
   const p = usePalette();
   const s = useStyles();
-  const [code, setCode] = useState(step.starter);
-  const [sel, setSel] = useState({ start: step.starter.length, end: step.starter.length });
+  const [code, setCodeState] = useState(initialCode ?? step.starter);
+  const setCode = (c: string) => { setCodeState(c); onCodeChange?.(c); };
+  const [sel, setSel] = useState({ start: code.length, end: code.length });
   // cursor imposed after an insertion; left to the native input otherwise (a controlled cursor jumps while typing on iOS)
   const [forced, setForced] = useState<typeof sel | undefined>(undefined);
   const [run, setRun] = useState<{ id: number; html: string } | null>(null);
@@ -63,6 +69,12 @@ export function CodeExercise({ step, color, onSolved }: {
   const [why, setWhy] = useState<string | null>(null); // plain explanation of the last failed run
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const [keyboard, setKeyboard] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboard(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
 
   function edit(next: string, cursor: number) {
     setCode(next);
@@ -71,7 +83,7 @@ export function CodeExercise({ step, color, onSolved }: {
   }
 
   function insert(key: string) {
-    const text = key === TAB ? (step.lang === 'python' || step.lang === 'rust' || step.lang === 'hlsl' ? '    ' : '  ') : key;
+    const text = key === TAB ? (step.lang === 'python' || step.lang === 'rust' || step.lang === 'hlsl' || step.lang === 'cpp' ? '    ' : '  ') : key;
     edit(code.slice(0, sel.start) + text + code.slice(sel.end), sel.start + text.length);
   }
 
@@ -113,11 +125,18 @@ export function CodeExercise({ step, color, onSolved }: {
       <RichText text={step.prompt} />
       <View style={s.toolbar}>
         <Text style={s.lang}>{LANG[step.lang]}</Text>
-        {!passed && code !== step.starter && (
-          <Pressable onPress={() => replace(step.starter)} accessibilityRole="button" hitSlop={8}>
-            <Text style={s.reset}>Reset</Text>
-          </Pressable>
-        )}
+        <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
+          {!passed && code !== step.starter && (
+            <Pressable onPress={() => replace(step.starter)} accessibilityRole="button" hitSlop={8}>
+              <Text style={s.reset}>Reset</Text>
+            </Pressable>
+          )}
+          {keyboard && (
+            <Pressable onPress={Keyboard.dismiss} accessibilityRole="button" accessibilityLabel="Hide the keyboard" hitSlop={8}>
+              <Icon name="chevron-down-circle-outline" size={24} color={p.accent} />
+            </Pressable>
+          )}
+        </View>
       </View>
       <TextInput
         style={s.editor}

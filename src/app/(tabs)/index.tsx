@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BigButton, Card, Icon, ProgressBar, safeIcon } from '../../components/ui';
+import { BigButton, Card, Icon, ProgressBar, safeIcon, SortBar } from '../../components/ui';
 import { findLessonIn, useCourses } from '../../lib/course-store';
 import { lessonsOf } from '../../lib/courses';
-import { currentStreak, DAILY_GOAL, doneToday, nextLessonId } from '../../lib/progress-logic';
+import { currentStreak, DAILY_GOAL, doneToday, nextLessonId, sortCourses } from '../../lib/progress-logic';
 import { useProgress } from '../../lib/progress';
-import { raised, themed, usePalette } from '../../lib/theme';
+import { raised, themed, usePalette, useSettings } from '../../lib/theme';
 
 const useStyles = themed((p) => StyleSheet.create({
   kicker: { fontSize: 13, fontWeight: '600', color: p.secondary, textTransform: 'uppercase' },
@@ -33,6 +33,11 @@ export default function Home() {
   const todayId = ordered.map((c) => nextLessonId(pr, lessonsOf(c).map((l) => l.id))).find(Boolean) ?? null;
   const today = todayId ? findLessonIn(courses, todayId) : null;
   const goalDone = doneToday(pr, now) >= DAILY_GOAL;
+  const { sort } = useSettings();
+  const share = (c: (typeof courses)[number]) => {
+    const ids = lessonsOf(c).map((l) => l.id);
+    return ids.length ? ids.filter((id) => pr.completed.includes(id)).length / ids.length : 0;
+  };
 
   return (
     <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }}>
@@ -61,7 +66,8 @@ export default function Home() {
       </Card>
 
       <Text style={s.section}>Courses</Text>
-      {courses.map((course) => {
+      <SortBar />
+      {sortCourses(courses, sort, share).map((course) => {
         const lessons = lessonsOf(course);
         const done = lessons.filter((l) => pr.completed.includes(l.id)).length;
         return (

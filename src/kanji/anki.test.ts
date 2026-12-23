@@ -65,6 +65,18 @@ test('file de révision dans l\'ordre d\'Anki', () => {
   assert.equal(pickNext(nouvelles, now, 0)?.id, 4); // limite atteinte : apprentissage anticipé
   assert.equal(pickNext([c(9, 2, dayCutoff(now) + 1)], now, 20), null);
   assert.deepEqual(deckCounts(cards, now, 1), { newCount: 1, learn: 2, review: 1 });
+  assert.equal(pickNext(sans5, now, 20, 0)?.id, 2); // review limit reached: new cards come next
+  assert.deepEqual(deckCounts(cards, now, 1, 0), { newCount: 1, learn: 2, review: 0 });
+});
+
+test('furigana on the question side', () => {
+  const nt: NoteType = {
+    id: 1, name: 'Core', css: '', fields: ['Expression', 'Reading', 'Word'],
+    templates: [{ ord: 0, name: 'R', qfmt: '{{Expression}}|{{kanji:Word}}', afmt: '{{furigana:Reading}}' }],
+  };
+  const f = ['<b>それ</b>はいい話だ。', '<b>それ</b>はいい 話[はなし]だ。', '一[ひと]つ'];
+  assert.equal(renderCard(nt, f, 0).front, '<b>それ</b>はいい話だ。|一つ');
+  assert.equal(renderCard(nt, f, 0, true).front, '<b>それ</b>はいい<ruby><rb>話</rb><rt>はなし</rt></ruby>だ。|<ruby><rb>一</rb><rt>ひと</rt></ruby>つ');
 });
 
 test('format récent : index des médias en protobuf et collation unicase', () => {

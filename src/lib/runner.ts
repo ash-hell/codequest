@@ -7,7 +7,7 @@ import type { CodeStep } from './types';
 
 /** Au-delà, on considère que le code ne s'arrête pas (Python : premier téléchargement de Pyodide + pandas). */
 export const TIMEOUT_MS: Record<CodeStep['lang'], number> = {
-  js: 8_000, jsx: 8_000, three: 30_000, python: 180_000, rust: 60_000, hlsl: 10_000,
+  js: 8_000, jsx: 8_000, three: 30_000, python: 180_000, rust: 60_000, hlsl: 10_000, cpp: 60_000,
 };
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/';
@@ -117,6 +117,28 @@ export function jsBody(step: CodeStep, code: string) {
 export const pythonProgram = (step: CodeStep, code: string) => PY_PRELUDE + normalizeCode(code) + '\n' + step.tests;
 export const rustProgram = (step: CodeStep, code: string) => normalizeCode(code) + '\n' + step.tests + RUST_PRELUDE;
 
+// ---------- C++ (godbolt.org) ----------
+// the standard library comes first; #line keeps the learner's line numbers in compiler errors
+const CPP_PRELUDE = '#include <bits/stdc++.h>\n#line 1\n';
+const CPP_CHECK = '\nvoid check(bool ok, const std::string& msg) { std::cout << (ok ? "✓ " : "✗ ") << msg << std::endl; }\n';
+export const cppProgram = (step: CodeStep, code: string) => CPP_PRELUDE + normalizeCode(code) + CPP_CHECK + step.tests;
+export const CPP_URL = 'https://godbolt.org/api/compiler/g142/compile';
+export const cppRequest = (source: string) => ({
+  source,
+  options: {
+    userArguments: '-std=c++20 -O1 -fdiagnostics-color=never',
+    executeParameters: {},
+    compilerOptions: { executorRequest: true },
+    filters: { execute: true },
+  },
+});
+// In a string: the page and scripts/check-solutions.mjs both use it. Returns the compiler or run-time error, or null.
+export const CPP_ERROR = `function cppError(j) {
+  const clean = (l) => (l || []).map((x) => x.text.split('<source>:').join('line ')).join('\\n').trim();
+  if (j.buildResult && j.buildResult.code !== 0) return clean(j.buildResult.stderr) || 'Build failed';
+  return j.code === 0 ? null : clean(j.stderr) || 'Exited with code ' + j.code;
+}`;
+
 // ---------- HLSL ----------
 // shortcut: a pixel-shader subset (no textures, arrays, casts or scalar-to-vector assignment), enough for the course.
 const GEN = ['float', 'vec2', 'vec3', 'vec4'];
@@ -181,6 +203,18 @@ let error = null;
 try { await py.runPythonAsync(SRC); } catch (e) { error = String(e.message).trim().split('\\n').pop(); }
 document.getElementById('out').textContent = '';
 const r = parseOutput(out.join('\\n'), error);`;
+  }
+  if (step.lang === 'cpp') {
+    return `
+line('info', 'Compiling on godbolt.org…');
+${CPP_ERROR}
+const res = await fetch(${embed(CPP_URL)}, {
+  method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
+  body: ${embed(JSON.stringify(cppRequest(cppProgram(step, code))))},
+});
+const j = await res.json();
+document.getElementById('out').textContent = '';
+const r = parseOutput((j.stdout || []).map((x) => x.text).join('\\n'), cppError(j));`;
   }
   if (step.lang === 'rust') {
     return `

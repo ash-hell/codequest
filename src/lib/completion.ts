@@ -92,7 +92,18 @@ const KEYWORDS: Record<Lang, string[]> = {
   hlsl: ['float', 'float2', 'float3', 'float4', 'float2x2', 'return', 'saturate', 'lerp', 'smoothstep', 'step', 'length', 'distance',
     'dot', 'normalize', 'frac', 'floor', 'abs', 'sin', 'cos', 'pow', 'max', 'min', 'clamp', 'mul', 'fmod', 'atan2', 'static', 'const', 'TEXCOORD', 'SV_Target'],
   rust: ['mut', 'pub', 'self', 'Self', 'true', 'false', 'None', 'Vec', 'String', 'HashMap', 'Option', 'Result', 'i32', 'u32', 'u64', 'u8', 'f64', 'usize', 'bool', 'str'],
+  cpp: ['const', 'auto', 'return', 'true', 'false', 'nullptr', 'class', 'struct', 'public', 'private', 'protected', 'virtual', 'override',
+    'static', 'int', 'float', 'double', 'bool', 'void', 'std::string', 'std::vector', 'std::unique_ptr', 'std::make_unique', 'std::shared_ptr', 'template', 'typename'],
 };
+const CPP_SNIPPETS: [string, string, string][] = [
+  ['for', 'for (int i = 0; i < n; ++i)', 'for (int i = 0; i < $0; ++i) {\n}'],
+  ['for', 'for (auto& x : list)', 'for (const auto& $0 : ) {\n}'],
+  ['if', 'if (…) { }', 'if ($0) {\n}'],
+  ['class', 'class Name { public: … };', 'class $0 {\npublic:\n};'],
+  ['struct', 'struct Name { … };', 'struct $0 {\n};'],
+  ['return', 'return …;', 'return $0;'],
+];
+const CPP_MEMBERS = ['size()', 'push_back($0)', 'emplace_back($0)', 'begin()', 'end()', 'empty()', 'clear()', 'get()', 'reset()', 'length()', 'substr($0)', 'find($0)', 'at($0)'];
 
 const JS_MEMBERS = [
   'map((x) => $0)', 'filter((x) => $0)', 'reduce((acc, x) => $0, 0)', 'find((x) => $0)', 'some((x) => $0)', 'every((x) => $0)',
@@ -153,14 +164,14 @@ export function suggest(lang: Lang, code: string, cursor: number): { from: numbe
   if (access) {
     const owner = access[1] ?? '';
     const list = access[2] === '::' ? RUST_PATHS[owner] ?? []
-      : OBJECT_MEMBERS[owner] ?? (lang === 'python' ? PY_MEMBERS : lang === 'rust' ? RUST_MEMBERS : lang === 'hlsl' ? HLSL_MEMBERS
+      : OBJECT_MEMBERS[owner] ?? (lang === 'python' ? PY_MEMBERS : lang === 'rust' ? RUST_MEMBERS : lang === 'cpp' ? CPP_MEMBERS : lang === 'hlsl' ? HLSL_MEMBERS
         : lang === 'three' ? [...THREE_MEMBERS, ...JS_MEMBERS] : JS_MEMBERS);
     const items = list.filter((m) => starts(name(m))).map((m) => ({ label: name(m), insert: m, detail: m.replace('$0', '…') }));
     return { from, items: items.slice(0, 8) };
   }
   if (!word) return { from, items: [] };
 
-  const snippets = lang === 'python' ? PY_SNIPPETS : lang === 'rust' ? RUST_SNIPPETS : lang === 'hlsl' ? HLSL_SNIPPETS
+  const snippets = lang === 'python' ? PY_SNIPPETS : lang === 'rust' ? RUST_SNIPPETS : lang === 'cpp' ? CPP_SNIPPETS : lang === 'hlsl' ? HLSL_SNIPPETS
     : lang === 'jsx' ? [...JSX_SNIPPETS, ...JS_SNIPPETS] : JS_SNIPPETS;
   const keywords = lang === 'jsx' || lang === 'three' ? [...KEYWORDS.js, ...KEYWORDS[lang]] : KEYWORDS[lang];
   // names already in the code (variables, functions), except the word being typed
@@ -193,7 +204,7 @@ export function applySuggestion(code: string, from: number, cursor: number, s: S
 
 /** Spots classic beginner mistakes that tests only report indirectly, to explain them after a failed run. */
 export function commonMistake(lang: Lang, code: string): string | null {
-  if (lang !== 'python' && lang !== 'rust' && /["'][^"'\n]*\$\{[^}\n]*\}[^"'\n]*["']/.test(code)) {
+  if (lang !== 'python' && lang !== 'rust' && lang !== 'cpp' && /["'][^"'\n]*\$\{[^}\n]*\}[^"'\n]*["']/.test(code)) {
     return '${...} only works between backticks ( ` ), not quotes. Write `Hello ${name}` with the ` key, first in the bar below.';
   }
   if (lang === 'python' && /^\s*(def|for|if|elif|else|while|try|except|with)\b[^:\n]*$/m.test(code)) {
