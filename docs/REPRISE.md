@@ -14,8 +14,9 @@
 - **French for beginners (A1–A2)** pour une amie : `courses/french/` (44 points, même générateur que le japonais :
   `courses/grammar.ts`), tests A1/A2 dans Languages → French → Exercises. Écran de test générique `app/test/[course].tsx`
   (ancien `jlpt/[level]`), meilleurs scores dans `progress.jlpt["<cours>/<niveau>"]`.
-- **Navigation** : onglets Code / Languages / Other / Stats / Settings (5 max, HIG). Bibliothèque = bouton dans
-  l'en-tête de Code et Other (`app/library.tsx`). Champ `category` ('code' par défaut, 'language' + `language`,
+- **Navigation** : onglets Code / Languages / Other / Stats / Settings (5 max, HIG). Plus de bibliothèque globale :
+  chaque cours (`app/course/[id].tsx`) a deux onglets Exercises (parcours) / Library (fiches, cartes de lecture, liens).
+  Audio kanji : `autoplay` (verso) et `autoplayFront` (recto aussi, dépend de `autoplay`). Champ `category` ('code' par défaut, 'language' + `language`,
   'other') sur les cours (import JSON compris). Langue → `app/language/[name].tsx` : Lessons (cours) / Exercises
   (paquets Anki de cette langue + tests JLPT pour le japonais, `components/DeckList.tsx`). Colonne `lang` sur
   `decks` (NULL = Japanese). L'onglet Kanji n'existe plus.

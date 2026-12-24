@@ -94,7 +94,8 @@ export default function Review() {
       frontAudio: r.frontAudio.length ? r.frontAudio : r.backAudio, backAudio: r.backAudio,
     });
     setAnswer(false);
-    if (getSettings().kanji.autoplay) playAll(r.frontAudio.length ? r.frontAudio : r.backAudio);
+    const k = getSettings().kanji;
+    if (k.autoplay && k.autoplayFront) playAll(r.frontAudio.length ? r.frontAudio : r.backAudio);
   }, [deckId, known]);
 
   useEffect(() => { if (known) next(); return stopAudio; }, [next, known]);

@@ -75,15 +75,17 @@ export type KanjiPrefs = {
   furigana: FuriganaPref;
   /** 'deck' = the deck's own font; 'neutral' = a plain sans-serif Japanese font. */
   font: 'deck' | 'neutral';
-  /** Play the question side's audio as soon as the card shows. */
+  /** Play the answer side's audio when it is revealed. */
   autoplay: boolean;
+  /** Also play the question side's audio as soon as the card shows (needs autoplay). */
+  autoplayFront: boolean;
   newPerDay: number;
   reviewsPerDay: number;
   /** FSRS desired retention. */
   retention: number;
 };
 type Settings = { theme: ThemePref; accent: AccentName; kanji: KanjiPrefs; sort: SortPref };
-export const KANJI_DEFAULTS: KanjiPrefs = { furigana: 'never', font: 'deck', autoplay: true, newPerDay: 20, reviewsPerDay: 200, retention: 0.9 };
+export const KANJI_DEFAULTS: KanjiPrefs = { furigana: 'never', font: 'deck', autoplay: true, autoplayFront: true, newPerDay: 20, reviewsPerDay: 200, retention: 0.9 };
 let settings: Settings = { theme: 'system', accent: 'blue', kanji: KANJI_DEFAULTS, sort: 'default' };
 const listeners = new Set<() => void>();
 

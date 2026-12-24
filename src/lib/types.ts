@@ -86,7 +86,7 @@ export type Course = {
   language?: string;
   /** Random practice tests (Languages → Exercises), drawn from these grammar points on every run. */
   tests?: { title: string; levels: { level: string; points: GrammarPoint[] }[] };
-  /** Recap sheets shown in the Library. */
+  /** Recap sheets shown in the course’s Library tab. */
   sheets?: Sheet[];
   /** Content hash of a downloaded module (to offer updates). */
   version?: string;
@@ -112,7 +112,7 @@ export type GrammarPoint = {
 export type Sheet = {
   id: string;
   title: string;
-  /** Group in the Library (e.g. "Creational"). */
+  /** Group in the Library tab (e.g. "Creational"). */
   family: string;
   /** One sentence: the problem it solves. */
   intent: string;

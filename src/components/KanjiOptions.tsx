@@ -74,7 +74,12 @@ export function KanjiOptions() {
         <Switch value={k.autoplay} onValueChange={(autoplay) => updateKanji({ autoplay })}
           trackColor={{ true: p.accent }} accessibilityLabel="Play audio automatically" />
       </View>
-      <Text style={[s.note, { marginTop: -10 }]}>On both sides of the card. The speaker button above the card plays it again.</Text>
+      <View style={s.row}>
+        <Text style={[s.label, { flex: 1 }, !k.autoplay && { opacity: 0.4 }]}>Also on the question side</Text>
+        <Switch value={k.autoplay && k.autoplayFront} disabled={!k.autoplay} onValueChange={(autoplayFront) => updateKanji({ autoplayFront })}
+          trackColor={{ true: p.accent }} accessibilityLabel="Also play audio on the question side" />
+      </View>
+      <Text style={[s.note, { marginTop: -10 }]}>Audio plays when the answer is revealed, and also when the card shows if the second switch is on. The speaker button above the card plays it again.</Text>
       <Stepper label="New cards per day" value={k.newPerDay} step={5} min={0} max={500} onChange={(newPerDay) => updateKanji({ newPerDay })} />
       <Stepper label="Maximum reviews per day" value={k.reviewsPerDay} step={25} min={0} max={9999} onChange={(reviewsPerDay) => updateKanji({ reviewsPerDay })} />
       <Segment label="Desired retention" value={k.retention} onChange={(retention) => updateKanji({ retention })}

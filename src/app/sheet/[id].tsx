@@ -1,4 +1,4 @@
-// A design pattern / clean code recap sheet, opened from the Library.
+// A design pattern / clean code recap sheet, opened from its course’s Library tab.
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, CodeBlock, RichText } from '../../components/ui';
