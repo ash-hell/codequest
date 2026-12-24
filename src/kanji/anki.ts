@@ -67,25 +67,51 @@ export function extractAudio(html: string): { html: string; audio: AudioItem[] }
 
 const plain = (s: string) => s.replace(/\s+/g, '');
 
+/** The word to guess: the first field the question shows. */
+const targetField = (qfmt: string) =>
+  /\{\{(?!\s*[#^/!])(?:[^}:]*:)*\s*([^}]+?)\s*\}\}/.exec(qfmt.replace(/\{\{\s*FrontSide\s*\}\}/g, ''))?.[1];
+
 /**
  * Fields shown with readings: a field (Expression) gets the furigana of the field that holds the same text
  * with readings in Anki's format (Reading: 話[はなし]), and {{kanji:X}} becomes {{furigana:X}}.
+ * The word to guess (first field of the question) never gets readings, nor do its kanji in the sentence.
+ * `known` (mature words of the deck) drops the readings of the kanji they contain.
  */
-export function withFurigana(qfmt: string, fields: Record<string, string>) {
+export function withFurigana(qfmt: string, fields: Record<string, string>, known?: string[]) {
+  const target = targetField(qfmt);
+  const word = target ? plain(stripHtml(applyFilter('kanji', fields[target] ?? ''))) : '';
+  // shortcut: a kanji counts as known when a mature word contains it, even if read differently there
+  const skip = (base: string) => (!!word && word.includes(base)) || !!known?.some((w) => w.includes(base));
+  const rubyOf = (v: string) => ruby(v, (b, r) => (skip(b) ? b : `<ruby><rb>${b}</rb><rt>${r}</rt></ruby>`));
   const out = { ...fields };
   const readings = Object.values(fields).filter((v) => /\[(?!sound:)[^\]]+\]/.test(v));
   for (const [name, value] of Object.entries(fields)) {
-    if (!value || value.includes('[')) continue;
+    if (!value || name === target) continue;
+    if (value.includes('[')) continue;
     const match = readings.find((r) => plain(applyFilter('kanji', r)) === plain(value));
-    if (match) out[name] = applyFilter('furigana', match);
+    if (match) out[name] = rubyOf(match);
   }
-  return { qfmt: qfmt.replace(/\{\{(\s*)kanji:/g, '{{$1furigana:'), fields: out };
+  // {{kanji:X}}: the readings computed here replace the filter (except on the word to guess)
+  const q = qfmt.replace(/\{\{(\s*)kanji:\s*([^}]+?)\s*\}\}/g, (m, sp: string, name: string) => {
+    if (name === target) return m;
+    out[`${name}--ruby`] = rubyOf(fields[name] ?? '');
+    return `{{${sp}${name}--ruby}}`;
+  });
+  return { qfmt: q, fields: out };
 }
 
-export function renderCard(nt: NoteType, noteFields: string[], ord: number, furiganaFront = false) {
+/** The word a card asks for, without readings (used to list the mature words: see withFurigana). */
+export function questionWord(nt: NoteType, noteFields: string[], ord: number) {
   const t = nt.templates.find((x) => x.ord === ord) ?? nt.templates[0];
   const fields = Object.fromEntries(nt.fields.map((name, i) => [name, noteFields[i] ?? '']));
-  const q = furiganaFront ? withFurigana(t.qfmt, fields) : { qfmt: t.qfmt, fields };
+  const target = targetField(t.qfmt);
+  return target ? plain(stripHtml(applyFilter('kanji', fields[target] ?? ''))) : '';
+}
+
+export function renderCard(nt: NoteType, noteFields: string[], ord: number, furiganaFront = false, known?: string[]) {
+  const t = nt.templates.find((x) => x.ord === ord) ?? nt.templates[0];
+  const fields = Object.fromEntries(nt.fields.map((name, i) => [name, noteFields[i] ?? '']));
+  const q = furiganaFront ? withFurigana(t.qfmt, fields, known) : { qfmt: t.qfmt, fields };
   const frontRaw = renderTemplate(q.qfmt, q.fields);
   const front = extractAudio(frontRaw);
   const back = extractAudio(renderTemplate(t.afmt, fields, frontRaw));

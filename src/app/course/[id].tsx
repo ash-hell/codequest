@@ -1,8 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, Icon } from '../../components/ui';
-import { isBuiltIn, useAllCourses } from '../../lib/course-store';
-import { lessonsOf } from '../../lib/courses';
+import { isModule, useCourses } from '../../lib/course-store';
+import { lessonsOf } from '../../lib/types';
 import { nextLessonId } from '../../lib/progress-logic';
 import { useProgress } from '../../lib/progress';
 import { raised, themed, usePalette } from '../../lib/theme';
@@ -24,13 +24,13 @@ export default function CourseScreen() {
   const pr = useProgress();
   const p = usePalette();
   const s = useStyles();
-  const course = useAllCourses().find((c) => c.course.id === id)?.course;
+  const course = useCourses().find((c) => c.id === id);
   if (!course) return <Text style={{ padding: 20, color: p.text }}>Course not found</Text>;
   // every lesson is open; the suggested next one is highlighted
   const next = nextLessonId(pr, lessonsOf(course).map((l) => l.id));
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 28 }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 20, gap: 28 }}>
       <Stack.Screen options={{ title: course.title }} />
       {course.basedOn && (
         <Pressable onPress={() => Linking.openURL(course.basedOn!.url)} accessibilityRole="link">
@@ -60,7 +60,7 @@ export default function CourseScreen() {
           })}
         </View>
       ))}
-      {!isBuiltIn(course.id) && (
+      {!isModule(course.id) && (
         <Pressable onPress={() => router.push({ pathname: '/courses/[id]', params: { id: course.id } })} accessibilityRole="button">
           <Text style={[s.link, { color: p.accent, textAlign: 'center' }]}>Edit this course</Text>
         </Pressable>

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BigButton, Card, Icon, mono } from '../../components/ui';
 import { CourseError, normalizeCourse, parseCourse } from '../../lib/course-import';
-import { builtInIds, deleteCourse, saveCourse, useCourseState } from '../../lib/course-store';
+import { moduleIds, deleteCourse, saveCourse, useCourseState } from '../../lib/course-store';
 import { inset, raised, themed, usePalette } from '../../lib/theme';
 import type { Course } from '../../lib/types';
 
@@ -51,8 +51,8 @@ export default function EditCourse() {
   function save() {
     try {
       let next = draft!;
-      if (json !== null) next = parseCourse(json, builtInIds.filter((b) => b !== draft!.id));
-      next = { ...normalizeCourse(next, builtInIds), id: draft!.id }; // checks again, keeps the id (progress is stored by id)
+      if (json !== null) next = parseCourse(json, moduleIds().filter((b) => b !== draft!.id));
+      next = { ...normalizeCourse(next, moduleIds()), id: draft!.id }; // checks again, keeps the id (progress is stored by id)
       saveCourse(next);
       setDraft(next);
       setJson(null);
@@ -65,7 +65,7 @@ export default function EditCourse() {
   const setUnits = (units: Course['units']) => setDraft({ ...draft, units: units.filter((u) => u.lessons.length) });
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: 'Edit course' }} />
 
       <Text style={s.section}>About</Text>

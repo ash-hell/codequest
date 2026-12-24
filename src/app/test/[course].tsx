@@ -1,10 +1,11 @@
-// JLPT-style grammar test: 20 questions drawn at random from the level, different on every run.
+// Grammar practice test of a language course (JLPT-style for Japanese): 20 questions drawn at random from the level, different on every run.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BigButton, ChoiceExercise, Icon, ProgressBar } from '../../components/ui';
-import { LEVELS, makeTest, type Level } from '../../courses/japanese/index';
+import { makeTest } from '../../courses/grammar';
+import { useCourses } from '../../lib/course-store';
 import { updateProgress } from '../../lib/progress';
 import { inset, raised, themed, usePalette } from '../../lib/theme';
 import type { Exercise } from '../../lib/types';
@@ -26,16 +27,20 @@ const useStyles = themed((p) => StyleSheet.create({
 }));
 
 export default function JlptTest() {
-  const { level } = useLocalSearchParams<{ level: Level }>();
+  const { course: courseId, level } = useLocalSearchParams<{ course: string; level: string }>();
   const p = usePalette();
   const s = useStyles();
-  const valid = LEVELS.some((l) => l.level === level);
-  const [questions, setQuestions] = useState<Exercise[]>(() => (valid ? makeTest(level, COUNT) : []));
+  const course = useCourses().find((c) => c.id === courseId);
+  const points = course?.tests?.levels.find((l) => l.level === level)?.points;
+  const valid = !!points?.length;
+  const name = `${course?.language ?? course?.title} ${level}`;
+  const key = `${courseId}/${level}`;
+  const [questions, setQuestions] = useState<Exercise[]>(() => (points ? makeTest(points, COUNT) : []));
   const [position, setPosition] = useState(0);
   const [selection, setSelection] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [missed, setMissed] = useState<Exercise[]>([]);
-  if (!valid) return <Text style={{ padding: 20, color: p.text }}>Unknown level</Text>;
+  if (!valid) return <Text style={{ padding: 20, color: p.text }}>Unknown test</Text>;
 
   const q = questions[position];
   const finished = position >= questions.length;
@@ -51,12 +56,12 @@ export default function JlptTest() {
     setChecked(false);
     if (position + 1 >= questions.length) {
       const pct = Math.round((score / questions.length) * 100);
-      updateProgress((st) => ({ ...st, jlpt: { ...st.jlpt, [level]: Math.max(st.jlpt[level] ?? 0, pct) } }));
+      updateProgress((st) => ({ ...st, jlpt: { ...st.jlpt, [key]: Math.max(st.jlpt[key] ?? 0, pct) } }));
     }
     setPosition(position + 1);
   }
   function again() {
-    setQuestions(makeTest(level, COUNT));
+    setQuestions(makeTest(points!, COUNT));
     setMissed([]);
     setPosition(0);
   }
@@ -67,7 +72,7 @@ export default function JlptTest() {
         <ScrollView contentContainerStyle={{ gap: 16, paddingVertical: 20 }}>
           <Icon name={score / questions.length >= 0.6 ? 'ribbon' : 'refresh-circle'} size={64} color={score / questions.length >= 0.6 ? '#FFB800' : p.secondary} style={{ alignSelf: 'center' }} />
           <Text style={s.big}>{score} / {questions.length}</Text>
-          <Text style={s.caption}>JLPT {level} grammar · {score / questions.length >= 0.6 ? 'pass level (60%)' : 'below the 60% pass mark'}</Text>
+          <Text style={s.caption}>{name} grammar · {score / questions.length >= 0.6 ? 'pass level (60%)' : 'below the 60% pass mark'}</Text>
           {missed.map((m, i) => m.type === 'choice' && (
             <View key={i} style={s.missed}>
               <Text style={[s.body, { fontWeight: '600' }]}>{m.prompt}</Text>
@@ -92,7 +97,7 @@ export default function JlptTest() {
         <Text style={{ color: p.secondary, fontVariant: ['tabular-nums'] }}>{position + 1}/{questions.length}</Text>
       </View>
       <ScrollView key={position} contentContainerStyle={{ gap: 18, paddingVertical: 8 }}>
-        <Text style={s.kicker}>JLPT {level} · GRAMMAR</Text>
+        <Text style={s.kicker}>{name.toUpperCase()} · GRAMMAR</Text>
         {q.type === 'choice' && (
           <>
             <Text style={s.prompt}>{q.prompt}</Text>

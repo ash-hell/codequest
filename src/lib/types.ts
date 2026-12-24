@@ -80,4 +80,47 @@ export type Course = {
   basedOn?: Link;
   /** Références gratuites pour aller plus loin. */
   resources: Link[];
+  /** Tab the course lives in (default: code). */
+  category?: Category;
+  /** Language taught, for category "language" (e.g. "Japanese", "French"). */
+  language?: string;
+  /** Random practice tests (Languages → Exercises), drawn from these grammar points on every run. */
+  tests?: { title: string; levels: { level: string; points: GrammarPoint[] }[] };
+  /** Recap sheets shown in the Library. */
+  sheets?: Sheet[];
+  /** Content hash of a downloaded module (to offer updates). */
+  version?: string;
 };
+
+export const lessonsOf = (course: Course) => course.units.flatMap((u) => u.lessons);
+
+/** One grammar point of a language course. In examples, the part the point teaches is wrapped in { }: it becomes the blank in exercises. */
+export type GrammarPoint = {
+  pattern: string;
+  /** Reading in Latin letters (Japanese). */
+  romaji?: string;
+  meaning: string;
+  /** How it is built (V = verb, N = noun…). */
+  form: string;
+  /** [sentence with one {blank}, English]. */
+  ex: [string, string][];
+  note?: string;
+  /** Wrong answers that look plausible (particles, articles…); otherwise distractors come from other points of the level. */
+  wrong?: string[];
+};
+
+export type Sheet = {
+  id: string;
+  title: string;
+  /** Group in the Library (e.g. "Creational"). */
+  family: string;
+  /** One sentence: the problem it solves. */
+  intent: string;
+  /** When to reach for it (lines starting with "- "). */
+  when: string;
+  code: string;
+  /** Traps and alternatives. */
+  watch: string;
+  url: string;
+};
+export type Category = 'code' | 'language' | 'other';

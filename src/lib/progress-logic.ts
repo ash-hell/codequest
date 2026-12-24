@@ -18,6 +18,7 @@ export type ProgressState = {
   /** Per course: [answers right the first time, answers checked], for the mastery chart. */
   answers: Record<string, [number, number]>;
   /** Best JLPT practice test score per level, in %. */
+  /** Best practice-test score (%) by "courseId/level" (the name dates from the JLPT-only tests). */
   jlpt: Record<string, number>;
 };
 

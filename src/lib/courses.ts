@@ -1,4 +1,9 @@
-import type { Course, Link, Step } from './types';
+// Sources of the downloadable course modules: scripts/export-modules.mjs writes them to modules/*.json.
+// The app must not import this file (it would bundle every course again): it downloads the modules.
+import { createHash } from 'node:crypto';
+import { lessonsOf, type Course, type Link, type Step } from './types.ts';
+import type { CatalogEntry } from './modules';
+import { SHEETS } from '../courses/cheatsheets.ts';
 import type { Practice } from '../courses/practice/index.ts';
 import javascript from '../courses/javascript.ts';
 import react from '../courses/react.ts';
@@ -13,6 +18,7 @@ import cleanCode from '../courses/clean-code.ts';
 import uxDesign from '../courses/ux-design.ts';
 import cppUnreal from '../courses/cpp-unreal.ts';
 import japanese from '../courses/japanese/index.ts';
+import french from '../courses/french/index.ts';
 import jsPractice from '../courses/practice/javascript.ts';
 import reactPractice from '../courses/practice/react.ts';
 import threePractice from '../courses/practice/threejs.ts';
@@ -59,7 +65,7 @@ function withPractice(course: Course, practice: Practice): Course {
   };
 }
 
-// Built-in course = a file in src/courses/ (+ its exercises in practice/), added here.
+// A course = a file in src/courses/ (+ its exercises in practice/), added here, then `npm run modules`.
 // Courses imported in the app live in course-store.ts.
 export const builtInCourses: Course[] = [
   withPractice(javascript, jsPractice),
@@ -71,11 +77,23 @@ export const builtInCourses: Course[] = [
   withPractice(aiCode, aiPractice),
   withPractice(python, pyBasicsPractice),
   withPractice(hlsl, hlslPractice),
-  withPractice(cleanCode, cleanPractice),
+  { ...withPractice(cleanCode, cleanPractice), sheets: SHEETS },
   withPractice(uxDesign, uxPractice),
   withPractice(cppUnreal, cppPractice),
   // generated lessons already carry their source; no coding exercises
   { ...japanese, basedOn: { title: 'Guide du japonais – JLPT N5 to N2 grammar sheets', url: 'https://guidedujaponais.fr/' } },
+  french,
 ].sort((a, b) => a.order - b.order);
 
-export const lessonsOf = (course: Course) => course.units.flatMap((u) => u.lessons);
+
+/** A course as a downloadable module (version = content hash) and its line in modules/index.json. */
+export function toModule(course: Course) {
+  const json = JSON.stringify(course);
+  const version = createHash('sha1').update(json).digest('hex').slice(0, 12);
+  const entry: CatalogEntry = {
+    id: course.id, title: course.title, tagline: course.tagline, icon: course.icon, color: course.color, order: course.order,
+    category: course.category ?? 'code', ...(course.language ? { language: course.language } : {}),
+    lessons: lessonsOf(course).length, size: json.length, version,
+  };
+  return { module: { ...course, version }, entry };
+}

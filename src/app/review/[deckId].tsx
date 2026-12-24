@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Rating, type Grade } from 'ts-fsrs';
 import { deckCounts, formatInterval, pickNext, renderCard, type NoteType } from '../../kanji/anki';
@@ -11,7 +11,7 @@ import { Icon } from '../../components/ui';
 import { getSettings, raised, themed, usePalette, useSettings, type Palette } from '../../lib/theme';
 import { imageSrc } from '../../kanji/media';
 import {
-  answerCard, db, isMature, newLeft, parseFsrs, reviewLeft, scheduler, toQueue, type CardRow, type Deck,
+  answerCard, db, matureWords, newLeft, parseFsrs, resetDeck, reviewLeft, scheduler, toQueue, type CardRow, type Deck,
 } from '../../kanji/store';
 
 const BUTTONS: { grade: Grade; label: string; color: (p: Palette) => string }[] = [
@@ -57,6 +57,8 @@ export default function Review() {
   const [counts, setCounts] = useState({ newCount: 0, learn: 0, review: 0 });
   const [options, setOptions] = useState(false);
   const prefs = useSettings().kanji;
+  const [known, setKnown] = useState<string[] | null>(null);
+  useEffect(() => { matureWords(Number(deckId)).then(setKnown, () => setKnown([])); }, [deckId]);
 
   const next = useCallback(async function load(): Promise<void> {
     const d = await db();
@@ -79,8 +81,8 @@ export default function Review() {
     }
     const nt = JSON.parse(ntRow.json) as NoteType;
     const f = getSettings().kanji.furigana;
-    const furigana = f === 'always' || (f === 'immature' && !isMature(row));
-    const r = renderCard(nt, note.flds.split('\x1f'), row.ord, furigana);
+    const furigana = f !== 'never';
+    const r = renderCard(nt, note.flds.split('\x1f'), row.ord, furigana, f === 'immature' ? known ?? [] : undefined);
     const intervals: Shown['intervals'] = {};
     for (const p of (await scheduler()).preview({ card: parseFsrs(row.fsrs), now: new Date(now) })) {
       intervals[p.grade] = formatInterval(p.card.dueAt.getTime() - now);
@@ -88,13 +90,14 @@ export default function Review() {
     setShown({
       row, furigana, css: nt.css, intervals,
       front: await inlineImages(r.front), back: await inlineImages(r.back),
-      frontAudio: r.frontAudio, backAudio: r.backAudio,
+      // decks like Core 2000 keep every sound on the back: the front then plays them too
+      frontAudio: r.frontAudio.length ? r.frontAudio : r.backAudio, backAudio: r.backAudio,
     });
     setAnswer(false);
-    if (getSettings().kanji.autoplay) playAll(r.frontAudio);
-  }, [deckId]);
+    if (getSettings().kanji.autoplay) playAll(r.frontAudio.length ? r.frontAudio : r.backAudio);
+  }, [deckId, known]);
 
-  useEffect(() => { next(); return stopAudio; }, [next]);
+  useEffect(() => { if (known) next(); return stopAudio; }, [next, known]);
   // options may have changed during the review: redraw the card (furigana) and recount the limits
   const closeOptions = () => { setOptions(false); next(); };
 
@@ -107,7 +110,17 @@ export default function Review() {
 
   function reveal() {
     setAnswer(true);
-    if (shown) playAll(shown.backAudio);
+    stopAudio();
+    if (shown && getSettings().kanji.autoplay) playAll(shown.backAudio);
+  }
+  const sounds = shown ? (answer ? shown.backAudio : shown.frontAudio) : [];
+  const replay = () => { stopAudio(); playAll(sounds); };
+
+  function reset() {
+    Alert.alert('Reset this deck?', 'Every card becomes new again: all review history of this deck is lost (for example the progress of the person who shared it).', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Reset', style: 'destructive', onPress: async () => { await resetDeck(Number(deckId)); setKnown([]); setOptions(false); } },
+    ]);
   }
 
   const html = shown && `<!doctype html><html lang="ja"><head><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -124,6 +137,11 @@ export default function Review() {
         <Text style={[s.count, { color: p.dark ? '#4C9EFF' : '#0060DF' }]}>{counts.newCount}</Text>
         <Text style={[s.count, { color: p.danger }]}>{counts.learn}</Text>
         <Text style={[s.count, { color: p.success }]}>{counts.review}</Text>
+        {sounds.length > 0 && (
+          <Pressable onPress={replay} accessibilityRole="button" accessibilityLabel="Replay audio" hitSlop={8} style={s.close}>
+            <Icon name="volume-high-outline" size={20} color={p.secondary} />
+          </Pressable>
+        )}
         <Pressable onPress={() => setOptions(true)} accessibilityRole="button" accessibilityLabel="Review options" hitSlop={8} style={s.close}>
           <Icon name="options-outline" size={20} color={p.secondary} />
         </Pressable>
@@ -137,7 +155,12 @@ export default function Review() {
               <Text style={[s.showText, { color: p.accent }]}>Done</Text>
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}><KanjiOptions /></ScrollView>
+          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40, gap: 28 }}>
+            <KanjiOptions />
+            <Pressable onPress={reset} accessibilityRole="button" style={({ pressed }) => [s.show, { margin: 0 }, pressed && { opacity: 0.8 }]}>
+              <Text style={[s.showText, { color: p.danger }]}>Reset this deck’s progress</Text>
+            </Pressable>
+          </ScrollView>
         </View>
       </Modal>
 
@@ -148,7 +171,7 @@ export default function Review() {
         </View>
       ) : shown && html ? (
         <>
-          <HtmlView html={html} onMessage={(m) => { if (m === 'replay') playAll(answer ? shown.backAudio : shown.frontAudio); }} />
+          <HtmlView html={html} onMessage={(m) => { if (m === 'replay') replay(); }} />
           {answer ? (
             <View style={s.buttons}>
               {BUTTONS.map((b) => (

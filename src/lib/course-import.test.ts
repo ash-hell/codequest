@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiPrompt, CourseError, normalizeAnswer, parseCourse } from './course-import.ts';
+import { aiPrompt, CourseError, normalizeAnswer, normalizeCourse, parseCourse } from './course-import.ts';
 
 const lesson = (title: string) => ({
   title,
@@ -48,4 +48,12 @@ test('typed answers are compared loosely', () => {
   assert.equal(normalizeAnswer('  Épicure. '), 'epicure');
   assert.equal(normalizeAnswer('Nf3'), normalizeAnswer('nf3'));
   assert.ok(aiPrompt('chess').includes('about: chess'));
+});
+
+test('category and language of an imported course', () => {
+  const units = [{ title: 'U', lessons: [{ title: 'L', steps: [{ type: 'learn', title: 'T', text: 'x' }] }] }];
+  assert.equal(normalizeCourse({ title: 'A', units }).category, 'other');
+  const fr = normalizeCourse({ title: 'B', units, category: 'language', language: ' French ' });
+  assert.deepEqual([fr.category, fr.language], ['language', 'French']);
+  assert.equal(normalizeCourse({ title: 'C', units, category: 'language' }).category, 'other');
 });

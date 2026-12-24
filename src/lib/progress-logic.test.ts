@@ -56,7 +56,7 @@ test('mastery and sorting', () => {
 
 test('le contenu des cours est valide', () => {
   const seen = new Set<string>();
-  assert.equal(courses.length, 13);
+  assert.equal(courses.length, 14);
   for (const course of courses) {
     const file = course.id;
     assert.ok(course.basedOn, `${file}: cours source manquant`);
@@ -110,25 +110,35 @@ test('exercices JS / JSX / Three.js : la solution passe les tests, le code de d�
   }
 });
 
-test('Japanese grammar: one blank per example, valid generated tests', async () => {
-  const { LEVELS, makeTest, seeded } = await import('../courses/japanese/index.ts');
-  for (const { level, points } of LEVELS) {
-    for (const p of points) for (const [jp, en] of p.ex) {
-      assert.equal(jp.match(/\{[^}]+\}/g)?.length, 1, `${level} ${p.pattern}: exactly one {blank} in ${jp}`);
-      assert.ok(en, `${level} ${p.pattern}: translation missing`);
+test('language courses: one blank per example, valid generated tests', async () => {
+  const { makeTest, seeded } = await import('../courses/grammar.ts');
+  const withTests = courses.filter((c) => c.tests);
+  assert.deepEqual(withTests.map((c) => c.id).sort(), ['french', 'japanese-grammar']);
+  for (const c of withTests) for (const { level, points } of c.tests!.levels) {
+    const where = `${c.id} ${level}`;
+    for (const p of points) for (const [text, en] of p.ex) {
+      assert.equal(text.match(/\{[^}]+\}/g)?.length, 1, `${where} ${p.pattern}: exactly one {blank} in ${text}`);
+      assert.ok(en, `${where} ${p.pattern}: translation missing`);
     }
     for (let run = 0; run < 20; run++) {
-      const test = makeTest(level, 20, seeded(run));
-      assert.equal(test.length, 20);
+      const test = makeTest(points, 20, seeded(run));
+      assert.equal(test.length, Math.min(20, points.length));
       for (const q of test) {
         assert.equal(q.type, 'choice');
         if (q.type !== 'choice') continue;
-        assert.equal(q.options.length, 4, `${level}: four options in “${q.prompt}”`);
-        assert.equal(new Set(q.options).size, 4, `${level}: duplicate options in “${q.prompt}”`);
+        assert.equal(q.options.length, 4, `${where}: four options in “${q.prompt}”`);
+        assert.equal(new Set(q.options).size, 4, `${where}: duplicate options in “${q.prompt}”`);
         assert.ok(q.answer >= 0);
       }
     }
     // two runs differ: questions are not learnt by heart
-    assert.notDeepEqual(makeTest(level, 20, seeded(1)).map((q) => q.prompt), makeTest(level, 20, seeded(2)).map((q) => q.prompt));
+    assert.notDeepEqual(makeTest(points, 20, seeded(1)).map((q) => q.prompt), makeTest(points, 20, seeded(2)).map((q) => q.prompt));
   }
+});
+
+test('modules/ matches the course sources (otherwise run npm run modules)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { toModule } = await import('./courses.ts');
+  const index = JSON.parse(readFileSync(new URL('../../modules/index.json', import.meta.url), 'utf8'));
+  assert.deepEqual(index, courses.map((c) => toModule(c).entry));
 });

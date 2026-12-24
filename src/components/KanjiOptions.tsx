@@ -15,15 +15,15 @@ const useStyles = themed((p) => StyleSheet.create({
   value: { minWidth: 48, textAlign: 'center', fontSize: 17, fontWeight: '600', color: p.text, fontVariant: ['tabular-nums'] },
 }));
 
-function Segment<T extends string | number>({ label, value, options, onChange }: {
+export function Segment<T extends string | number>({ label, value, options, onChange }: {
   label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void;
 }) {
   const p = usePalette();
   const s = useStyles();
   return (
     <View style={{ gap: 8 }}>
-      <Text style={s.label}>{label}</Text>
-      <View style={s.segment} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {!!label && <Text style={s.label}>{label}</Text>}
+      <View style={s.segment} accessibilityRole="radiogroup" accessibilityLabel={label || undefined}>
         {options.map((o) => {
           const on = o.value === value;
           return (
@@ -65,15 +65,16 @@ export function KanjiOptions() {
   return (
     <View style={{ gap: 18 }}>
       <Segment label="Furigana before answering" value={k.furigana} onChange={(furigana) => updateKanji({ furigana })}
-        options={[{ value: 'never', label: 'Never' }, { value: 'immature', label: 'Not mature' }, { value: 'always', label: 'Always' }]} />
-      <Text style={[s.note, { marginTop: -10 }]}>“Not mature” shows readings until a card reaches 21 days of stability.</Text>
+        options={[{ value: 'never', label: 'Never' }, { value: 'immature', label: 'Unknown words' }, { value: 'always', label: 'Always' }]} />
+      <Text style={[s.note, { marginTop: -10 }]}>Never on the word to guess. “Unknown words” hides the readings of kanji found in your mature cards (21 days of stability or more).</Text>
       <Segment label="Japanese font" value={k.font} onChange={(font) => updateKanji({ font })}
         options={[{ value: 'deck', label: 'Deck default' }, { value: 'neutral', label: 'Neutral' }]} />
       <View style={s.row}>
-        <Text style={[s.label, { flex: 1 }]}>Play audio before answering</Text>
+        <Text style={[s.label, { flex: 1 }]}>Play audio automatically</Text>
         <Switch value={k.autoplay} onValueChange={(autoplay) => updateKanji({ autoplay })}
-          trackColor={{ true: p.accent }} accessibilityLabel="Play audio before answering" />
+          trackColor={{ true: p.accent }} accessibilityLabel="Play audio automatically" />
       </View>
+      <Text style={[s.note, { marginTop: -10 }]}>On both sides of the card. The speaker button above the card plays it again.</Text>
       <Stepper label="New cards per day" value={k.newPerDay} step={5} min={0} max={500} onChange={(newPerDay) => updateKanji({ newPerDay })} />
       <Stepper label="Maximum reviews per day" value={k.reviewsPerDay} step={25} min={0} max={9999} onChange={(reviewsPerDay) => updateKanji({ reviewsPerDay })} />
       <Segment label="Desired retention" value={k.retention} onChange={(retention) => updateKanji({ retention })}

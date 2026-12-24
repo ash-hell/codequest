@@ -1,12 +1,13 @@
-// Courses managed in the app: imported courses (saved on the device) and built-in courses the user hid.
+// Courses on the device: downloaded modules (see modules.ts) and courses imported as JSON.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMemo, useSyncExternalStore } from 'react';
-import { builtInCourses, lessonsOf } from './courses';
-import type { Course } from './types';
+import { lessonsOf, type Course } from './types';
 
 const KEY = 'courses-v1';
-type State = { custom: Course[]; hidden: string[] };
-let state: State = { custom: [], hidden: [] };
+// one storage entry per module: Android refuses entries over 2 MB
+const moduleKey = (id: string) => `module:${id}`;
+type State = { custom: Course[]; modules: Course[]; loaded: boolean };
+let state: State = { custom: [], modules: [], loaded: false };
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => {
   listeners.add(l);
@@ -16,24 +17,38 @@ const subscribe = (l: () => void) => {
 function set(next: State) {
   state = next;
   listeners.forEach((l) => l());
-  AsyncStorage.setItem(KEY, JSON.stringify(state)).catch((e) => console.warn('Could not save courses', e));
+  const index = { custom: state.custom, modules: state.modules.map((m) => m.id) };
+  AsyncStorage.setItem(KEY, JSON.stringify(index)).catch((e) => console.warn('Could not save courses', e));
 }
 
 export async function loadCourses() {
   try {
     const raw = await AsyncStorage.getItem(KEY);
-    if (raw) {
-      const v = JSON.parse(raw);
-      state = { custom: Array.isArray(v.custom) ? v.custom : [], hidden: Array.isArray(v.hidden) ? v.hidden : [] };
-      listeners.forEach((l) => l());
-    }
+    const v = raw ? JSON.parse(raw) : {};
+    const ids: string[] = Array.isArray(v.modules) ? v.modules : [];
+    const modules = (await AsyncStorage.multiGet(ids.map(moduleKey)))
+      .flatMap(([, json]) => (json ? [JSON.parse(json) as Course] : []));
+    state = { custom: Array.isArray(v.custom) ? v.custom : [], modules, loaded: true };
   } catch (e) {
     console.warn('Unreadable courses', e);
+    state = { ...state, loaded: true };
   }
+  listeners.forEach((l) => l());
 }
 
-export const builtInIds = builtInCourses.map((c) => c.id);
-export const isBuiltIn = (id: string) => builtInIds.includes(id);
+export const moduleIds = () => state.modules.map((m) => m.id);
+export const isModule = (id: string) => state.modules.some((m) => m.id === id);
+
+/** Saves a downloaded module (new or updated). Progress is kept: it is stored by lesson id. */
+export async function installModule(course: Course) {
+  await AsyncStorage.setItem(moduleKey(course.id), JSON.stringify(course));
+  set({ ...state, modules: [...state.modules.filter((m) => m.id !== course.id), course] });
+}
+
+export async function removeModule(id: string) {
+  set({ ...state, modules: state.modules.filter((m) => m.id !== id) });
+  await AsyncStorage.removeItem(moduleKey(id));
+}
 
 /** Adds an imported course, or replaces the custom course with the same id. */
 export function saveCourse(course: Course) {
@@ -43,25 +58,12 @@ export function saveCourse(course: Course) {
 
 export const deleteCourse = (id: string) => set({ ...state, custom: state.custom.filter((c) => c.id !== id) });
 
-export function setHidden(id: string, hidden: boolean) {
-  set({ ...state, hidden: hidden ? [...new Set([...state.hidden, id])] : state.hidden.filter((h) => h !== id) });
-}
-
 export const useCourseState = () => useSyncExternalStore(subscribe, () => state);
 
-/** Every course (built-in first, then imported), with its visibility. */
-export function useAllCourses() {
-  const s = useCourseState();
-  return useMemo(
-    () => [...builtInCourses, ...s.custom].map((course) => ({ course, hidden: s.hidden.includes(course.id) })),
-    [s],
-  );
-}
-
-/** The courses shown in Learn and in the Library. */
+/** Every course on the device: modules (in their catalog order), then imported ones. */
 export function useCourses() {
-  const all = useAllCourses();
-  return useMemo(() => all.filter((c) => !c.hidden).map((c) => c.course), [all]);
+  const s = useCourseState();
+  return useMemo(() => [...[...s.modules].sort((a, b) => a.order - b.order), ...s.custom], [s]);
 }
 
 export function findLessonIn(courses: Course[], lessonId: string) {
@@ -72,8 +74,6 @@ export function findLessonIn(courses: Course[], lessonId: string) {
   return null;
 }
 
-/** Finds a lesson among all courses, hidden ones included (a lesson opened from a link still works). */
 export function useLesson(lessonId: string) {
-  const all = useAllCourses();
-  return findLessonIn(all.map((c) => c.course), lessonId);
+  return findLessonIn(useCourses(), lessonId);
 }

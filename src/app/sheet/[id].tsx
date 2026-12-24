@@ -2,7 +2,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, CodeBlock, RichText } from '../../components/ui';
-import { SHEETS } from '../../courses/cheatsheets';
+import { useCourses } from '../../lib/course-store';
 import { themed, usePalette } from '../../lib/theme';
 
 const useStyles = themed((p) => StyleSheet.create({
@@ -17,10 +17,10 @@ export default function SheetScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const p = usePalette();
   const s = useStyles();
-  const sheet = SHEETS.find((x) => x.id === id);
+  const sheet = useCourses().flatMap((c) => c.sheets ?? []).find((x) => x.id === id);
   if (!sheet) return <Text style={{ padding: 20, color: p.text }}>Sheet not found</Text>;
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 20, gap: 18 }}>
       <Stack.Screen options={{ title: sheet.title }} />
       <View style={{ gap: 6 }}>
         <Text style={s.family}>{sheet.family}</Text>

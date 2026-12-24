@@ -110,8 +110,12 @@ export function normalizeCourse(raw: unknown, takenIds: string[] = []): Course {
     .filter((r): r is { title: string; url: string } =>
       !!r && typeof r.title === 'string' && typeof r.url === 'string' && /^https:\/\//.test(r.url))
     .map((r) => ({ title: r.title, url: r.url }));
+  const category = (['code', 'language', 'other'] as const).find((k) => k === c.category) ?? 'other';
+  const language = category === 'language' && typeof c.language === 'string' && c.language.trim() ? c.language.trim().slice(0, 30) : undefined;
   return {
-    id, title, units, color, resources,
+    // a language course without its language can't be listed under Languages
+    id, title, units, color, resources, category: category === 'language' && !language ? 'other' : category,
+    ...(language ? { language } : {}),
     tagline: typeof c.tagline === 'string' ? c.tagline : '',
     icon: typeof c.icon === 'string' && c.icon ? c.icon : 'book-outline',
     order: 100,
@@ -146,6 +150,8 @@ Answer with ONE JSON object only (no text before or after), in English, followin
   "tagline": "One sentence describing the course",
   "icon": "book-outline",
   "color": "#3366CC",
+  "category": "code" | "language" | "other",
+  "language": "only for category language: the language taught, in English (e.g. \"Spanish\")",
   "units": [
     {
       "title": "Unit title",
@@ -174,5 +180,6 @@ Rules:
   { "type": "code", "lang": "js" | "python" | "rust", "prompt": "Task", "starter": "code shown in the editor", "tests": "checks", "solution": "working code", "hint": "a hint", "explanation": "Why." }
   The tests run after the learner's code. In js and python, prefer expect(actual, expected, "message") (it shows what was expected and what the code gave), or check(condition, "message"); in rust they are a fn main() { … } calling check(condition, "message"). The solution must pass every check and the starter must fail at least one.
 - "icon" is an Ionicons name (e.g. "book-outline", "school-outline", "cloud-outline", "calculator-outline", "bulb-outline", "language-outline", "musical-notes-outline", "globe-outline"). "color" is a hex color.
+- "category": "code" for programming, "language" to learn a human language (then give "language"), "other" for anything else.
 - Only cite resources that really exist, with https URLs.`;
 }

@@ -1,17 +1,5 @@
-// Recap sheets shown in the Library tab: SOLID, code smells and the classic design patterns (examples in JavaScript).
-export type Sheet = {
-  id: string;
-  title: string;
-  family: 'Principles' | 'Creational' | 'Structural' | 'Behavioral';
-  /** One sentence: the problem it solves. */
-  intent: string;
-  /** When to reach for it (lines starting with "- "). */
-  when: string;
-  code: string;
-  /** Traps and alternatives. */
-  watch: string;
-  url: string;
-};
+// Recap sheets of the clean code course, shown in the Library: SOLID, code smells and the classic design patterns (examples in JavaScript).
+import type { Sheet } from '../lib/types';
 
 const RG = 'https://refactoring.guru/design-patterns/';
 
@@ -242,5 +230,3 @@ for (const n of range(0, 3)) console.log(n);`,
     url: RG + 'iterator',
   },
 ];
-
-export const FAMILIES: Sheet['family'][] = ['Principles', 'Creational', 'Structural', 'Behavioral'];

@@ -7,8 +7,8 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BigButton, Card, mono } from '../../components/ui';
 import { readPicked } from '../../kanji/media';
 import { aiPrompt, CourseError, parseCourse } from '../../lib/course-import';
-import { builtInIds, saveCourse, useCourseState } from '../../lib/course-store';
-import { lessonsOf } from '../../lib/courses';
+import { moduleIds, saveCourse, useCourseState } from '../../lib/course-store';
+import { lessonsOf } from '../../lib/types';
 import { inset, themed, usePalette } from '../../lib/theme';
 import type { Course } from '../../lib/types';
 
@@ -37,7 +37,7 @@ export default function ImportCourse() {
     setError(null);
     if (!value.trim()) return;
     try {
-      setPreview(parseCourse(value, builtInIds));
+      setPreview(parseCourse(value, moduleIds()));
     } catch (e) {
       setError(e instanceof CourseError ? e.message : String(e));
     }
@@ -62,7 +62,7 @@ export default function ImportCourse() {
 
   const replaces = preview && custom.some((c) => c.id === preview.id);
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: 'Import a course' }} />
 
       <Text style={s.step}>1 · Ask an AI</Text>

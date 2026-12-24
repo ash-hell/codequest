@@ -4,7 +4,8 @@ import { strFromU8, unzipSync } from 'fflate';
 import { decompress } from 'fzstd';
 import { DefaultScheduler, type Grade } from 'ts-fsrs';
 import {
-  ankiDayKey, ankiToFsrs, isZstd, parseMediaIndex, prepareCollection, readCollection, type QueueCard,
+  ankiDayKey, ankiToFsrs, isZstd, parseMediaIndex, prepareCollection, questionWord, readCollection,
+  type NoteType, type QueueCard,
 } from './anki';
 import { prepareMedia, saveMedia } from './media';
 import { getSettings } from '../lib/theme';
@@ -38,7 +39,8 @@ export function db() {
       CREATE INDEX IF NOT EXISTS cards_did ON cards (did);
     `);
     // reviews done today, for the daily review limit (column added after the first release)
-    for (const col of ['revDay TEXT', 'revDone INTEGER DEFAULT 0']) {
+    // lang: the Languages tab a deck is listed in (NULL = Japanese, decks imported before)
+    for (const col of ['revDay TEXT', 'revDone INTEGER DEFAULT 0', 'lang TEXT']) {
       await d.execAsync(`ALTER TABLE decks ADD COLUMN ${col}`).catch(() => { /* already there */ });
     }
     return d;
@@ -46,7 +48,8 @@ export function db() {
   return dbPromise;
 }
 
-export type Deck = { id: number; name: string; newPerDay: number; newDay: string | null; newDone: number; revDay: string | null; revDone: number };
+export type Deck = { id: number; name: string; newPerDay: number; newDay: string | null; newDone: number; revDay: string | null; revDone: number; lang: string | null };
+export const deckLang = (d: Pick<Deck, 'lang'>) => d.lang ?? 'Japanese';
 export type CardRow = { id: number; nid: number; did: number; ord: number; suspended: number; newPos: number; due: number; state: number; fsrs: string };
 
 // limits come from Settings → Kanji (the deck's own limit is kept from the import but not used)
@@ -78,12 +81,48 @@ export async function answerCard(row: CardRow, deck: Deck, grade: Grade) {
   }
 }
 
+/** Forgets every review of a deck (a deck shared with someone else's progress): all its cards become new. */
+export async function resetDeck(deckId: number) {
+  const now = Date.now();
+  const sched = await scheduler();
+  const d = await db();
+  // shortcut: new cards follow note creation order; Anki's own new-card order is lost once a card was reviewed
+  const cards = await d.getAllAsync<{ id: number }>('SELECT id FROM cards WHERE did = ? ORDER BY nid, ord', deckId);
+  await d.withTransactionAsync(async () => {
+    let pos = 1;
+    for (const c of cards) {
+      const fsrs = sched.newCard({ now: new Date(now), cardId: c.id });
+      await d.runAsync('UPDATE cards SET newPos = ?, due = ?, state = 0, fsrs = ? WHERE id = ?', pos++, now, JSON.stringify(fsrs), c.id);
+    }
+    await d.runAsync('UPDATE decks SET newDay = NULL, newDone = 0, revDay = NULL, revDone = 0 WHERE id = ?', deckId);
+  });
+}
+
+/** Words of the deck's mature cards (see withFurigana). */
+export async function matureWords(deckId: number) {
+  const d = await db();
+  const rows = await d.getAllAsync<CardRow & { mid: number; flds: string }>(
+    'SELECT c.*, n.mid, n.flds FROM cards c JOIN notes n ON n.id = c.nid WHERE c.did = ? AND c.state = 2', deckId);
+  const types = new Map<number, NoteType | null>();
+  const words = new Set<string>();
+  for (const r of rows.filter(isMature)) {
+    if (!types.has(r.mid)) {
+      const t = await d.getFirstAsync<{ json: string }>('SELECT json FROM notetypes WHERE id = ?', r.mid);
+      types.set(r.mid, t ? JSON.parse(t.json) : null);
+    }
+    const nt = types.get(r.mid);
+    const w = nt && questionWord(nt, r.flds.split('\x1f'), r.ord);
+    if (w) words.add(w);
+  }
+  return [...words];
+}
+
 // ---------- Import .apkg ----------
 
 const safeMediaName = (name: string) => !!name && !/[\\/]/.test(name) && !name.startsWith('.');
 const MEDIA_BATCH = 200; // on décompresse les médias par lots pour limiter la mémoire
 
-export async function importApkg(apkg: Uint8Array, onProgress?: (msg: string) => void) {
+export async function importApkg(apkg: Uint8Array, lang: string, onProgress?: (msg: string) => void) {
   const meta = unzipSync(apkg, { filter: (f) => !/^\d+$/.test(f.name) }); // tout sauf les médias
   const raw = meta['collection.anki21b']
     ? decompress(meta['collection.anki21b']) // format récent : zstd
@@ -127,9 +166,9 @@ export async function importApkg(apkg: Uint8Array, onProgress?: (msg: string) =>
     for (const id of usedDecks) {
       const deck = col.decks.get(id);
       await d.runAsync(
-        `INSERT INTO decks (id, name, newPerDay, newDone) VALUES (?, ?, ?, 0)
-         ON CONFLICT(id) DO UPDATE SET name = excluded.name, newPerDay = excluded.newPerDay`,
-        id, deck?.name ?? `Paquet ${id}`, deck?.perDay ?? 20);
+        `INSERT INTO decks (id, name, newPerDay, newDone, lang) VALUES (?, ?, ?, 0, ?)
+         ON CONFLICT(id) DO UPDATE SET name = excluded.name, newPerDay = excluded.newPerDay, lang = excluded.lang`,
+        id, deck?.name ?? `Paquet ${id}`, deck?.perDay ?? 20, lang);
     }
     for (const nt of col.noteTypes) {
       await d.runAsync('INSERT OR REPLACE INTO notetypes (id, json) VALUES (?, ?)', nt.id, JSON.stringify(nt));

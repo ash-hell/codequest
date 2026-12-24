@@ -21,7 +21,7 @@ export default function ReadLesson() {
   if (!found) return <Text style={{ padding: 20, color: p.text }}>Lesson not found</Text>;
   const { lesson } = found;
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 24 }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 20, gap: 24 }}>
       <Stack.Screen options={{ title: lesson.title }} />
       {lesson.steps.map((step, i) =>
         step.type === 'learn' ? (

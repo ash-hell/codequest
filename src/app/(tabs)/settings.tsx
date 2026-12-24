@@ -29,7 +29,7 @@ export default function Settings() {
   const s = useStyles();
   const { theme, accent } = useSettings();
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 20, gap: 12 }}>
       <Text style={s.section}>Appearance</Text>
       <View style={s.segment} accessibilityRole="radiogroup">
         {THEMES.map((c) => {

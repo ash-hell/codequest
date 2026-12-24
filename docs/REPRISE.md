@@ -2,6 +2,29 @@
 
 État au **24 décembre 2026**. À lire avant de reprendre le travail.
 
+## Ajouts du 24 décembre 2026, soir (pas testés sur téléphone, pas commités)
+
+- **Cours = modules téléchargeables** (choix de l'utilisateur : « tout en ligne ») : l'app n'embarque plus aucun cours.
+  `npm run modules` écrit `modules/<id>.json` + `modules/index.json` depuis `src/lib/courses.ts` (que l'app ne doit
+  PAS importer) ; un test échoue si `modules/` n'est pas à jour. L'app lit
+  `https://raw.githubusercontent.com/ash-hell/codequest/master/modules/` (`lib/modules.ts`) : Settings → Manage
+  courses = catalogue (télécharger / mettre à jour / supprimer, la progression reste). Stockage : une entrée
+  AsyncStorage par module (`course-store.ts`). Les fiches récap (`sheets`) et les points de grammaire des tests
+  (`tests`) voyagent dans le module. **Il faut pousser `modules/` sur GitHub pour que l'app trouve les cours.**
+- **French for beginners (A1–A2)** pour une amie : `courses/french/` (44 points, même générateur que le japonais :
+  `courses/grammar.ts`), tests A1/A2 dans Languages → French → Exercises. Écran de test générique `app/test/[course].tsx`
+  (ancien `jlpt/[level]`), meilleurs scores dans `progress.jlpt["<cours>/<niveau>"]`.
+- **Navigation** : onglets Code / Languages / Other / Stats / Settings (5 max, HIG). Bibliothèque = bouton dans
+  l'en-tête de Code et Other (`app/library.tsx`). Champ `category` ('code' par défaut, 'language' + `language`,
+  'other') sur les cours (import JSON compris). Langue → `app/language/[name].tsx` : Lessons (cours) / Exercises
+  (paquets Anki de cette langue + tests JLPT pour le japonais, `components/DeckList.tsx`). Colonne `lang` sur
+  `decks` (NULL = Japanese). L'onglet Kanji n'existe plus.
+- **Défilement** : `contentInsetAdjustmentBehavior="automatic"` sur les ScrollView (haut masqué par l'en-tête iOS).
+- **Kanji** : « Reset this deck's progress » dans les options de révision (`resetDeck`). Son automatique au recto
+  et au verso (un seul réglage), le recto rejoue les sons du verso s'il n'en a pas (Core 2000), bouton 🔊 en
+  en-tête. Furigana « Unknown words » : jamais sur le mot à deviner (1er champ de la question), ni sur les kanji
+  des mots mûrs du paquet (`matureWords`, `withFurigana(…, known)`).
+
 ## Ajouts du 24 décembre 2026 (pas encore testés sur téléphone, pas encore commités)
 
 - **Kanji** : options façon Anki dans Settings et pendant la révision (bouton réglages en haut à droite) :

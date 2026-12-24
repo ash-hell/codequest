@@ -1,10 +1,9 @@
-// Library: design pattern cheat sheets, then every lesson's reading cards and worked solutions, readable any time.
+// Library: the cheat sheets of the installed courses, then every lesson's reading cards and worked solutions, readable any time.
 import { router } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Card, Icon, safeIcon } from '../../components/ui';
-import { FAMILIES, SHEETS } from '../../courses/cheatsheets';
-import { useCourses } from '../../lib/course-store';
-import { themed, usePalette } from '../../lib/theme';
+import { Card, Icon, safeIcon } from '../components/ui';
+import { useCourses } from '../lib/course-store';
+import { themed, usePalette } from '../lib/theme';
 
 const useStyles = themed((p) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -21,16 +20,17 @@ export default function Library() {
   const p = usePalette();
   const s = useStyles();
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 20 }}>
-      <Card style={{ gap: 6 }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 20, gap: 20 }}>
+      {courses.filter((c) => c.sheets?.length).map((c) => (
+      <Card key={`${c.id}-sheets`} style={{ gap: 6 }}>
         <View style={s.head}>
           <Icon name="albums" size={24} color={p.accent} />
-          <Text style={s.title}>Design patterns · cheat sheets</Text>
+          <Text style={s.title}>{c.title} · cheat sheets</Text>
         </View>
-        {FAMILIES.map((family) => (
+        {[...new Set(c.sheets!.map((x) => x.family))].map((family) => (
           <View key={family}>
             <Text style={s.unit}>{family}</Text>
-            {SHEETS.filter((x) => x.family === family).map((sheet) => (
+            {c.sheets!.filter((x) => x.family === family).map((sheet) => (
               <Pressable
                 key={sheet.id}
                 onPress={() => router.push({ pathname: '/sheet/[id]', params: { id: sheet.id } })}
@@ -47,6 +47,7 @@ export default function Library() {
           </View>
         ))}
       </Card>
+      ))}
       {courses.map((course) => (
         <Card key={course.id} style={{ gap: 6 }}>
           <View style={s.head}>

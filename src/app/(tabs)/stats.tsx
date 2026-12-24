@@ -6,7 +6,7 @@ import { Radar } from '../../components/Radar';
 import { Card, Icon, ProgressBar, safeIcon, SortBar, type IconName } from '../../components/ui';
 import { kanjiStats, type KanjiStats } from '../../kanji/store';
 import { useCourses } from '../../lib/course-store';
-import { lessonsOf } from '../../lib/courses';
+import { lessonsOf } from '../../lib/types';
 import { currentStreak, dayKey, mastery, nextLessonId, sortCourses } from '../../lib/progress-logic';
 import { useProgress } from '../../lib/progress';
 import { inset, raised, themed, usePalette, useSettings } from '../../lib/theme';
@@ -73,7 +73,7 @@ export default function Stats() {
     }));
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 20, gap: 16 }}>
       <View style={s.tiles}>
         <Tile icon="flame" color="#FF9500" value={streak} label={`Day streak · best ${Math.max(pr.bestStreak, streak)}`} />
         <Tile icon="star" color="#FFB800" value={pr.xp} label="XP" />
@@ -157,7 +157,7 @@ export default function Stats() {
         </View>
       ) : (
         <Text style={s.empty}>
-          {kanji ? 'Import an Anki deck in the Kanji tab to follow how many kanji you know.' : 'Kanji stats are not available on this device.'}
+          {kanji ? 'Import an Anki deck in Languages → Japanese → Exercises to follow how many kanji you know.' : 'Kanji stats are not available on this device.'}
         </Text>
       )}
     </ScrollView>

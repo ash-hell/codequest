@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DefaultScheduler, Rating } from 'ts-fsrs';
 import {
-  renderTemplate, extractAudio, renderCard, ankiToFsrs, pickNext, deckCounts, formatInterval, dayCutoff,
+  renderTemplate, extractAudio, renderCard, questionWord, ankiToFsrs, pickNext, deckCounts, formatInterval, dayCutoff,
   parseMediaIndex, prepareCollection,
   type NoteType, type QueueCard,
 } from './anki.ts';
@@ -71,12 +71,17 @@ test('file de révision dans l\'ordre d\'Anki', () => {
 
 test('furigana on the question side', () => {
   const nt: NoteType = {
-    id: 1, name: 'Core', css: '', fields: ['Expression', 'Reading', 'Word'],
-    templates: [{ ord: 0, name: 'R', qfmt: '{{Expression}}|{{kanji:Word}}', afmt: '{{furigana:Reading}}' }],
+    id: 1, name: 'Core', css: '', fields: ['Word', 'WordReading', 'Expression', 'Reading'],
+    templates: [{ ord: 0, name: 'R', qfmt: '{{Word}}|{{Expression}}|{{kanji:Reading}}', afmt: '{{furigana:Reading}}' }],
   };
-  const f = ['<b>それ</b>はいい話だ。', '<b>それ</b>はいい 話[はなし]だ。', '一[ひと]つ'];
-  assert.equal(renderCard(nt, f, 0).front, '<b>それ</b>はいい話だ。|一つ');
-  assert.equal(renderCard(nt, f, 0, true).front, '<b>それ</b>はいい<ruby><rb>話</rb><rt>はなし</rt></ruby>だ。|<ruby><rb>一</rb><rt>ひと</rt></ruby>つ');
+  const f = ['話', '話[はなし]', '<b>話</b>はいい一つ雨だ。', '<b>話</b>はいい 一[ひと]つ 雨[あめ]だ。'];
+  const rb = (b: string, r: string) => `<ruby><rb>${b}</rb><rt>${r}</rt></ruby>`;
+  assert.equal(renderCard(nt, f, 0).front, '話|<b>話</b>はいい一つ雨だ。|<b>話</b>はいい一つ雨だ。');
+  // the word to guess never gets readings; the other words do
+  assert.equal(renderCard(nt, f, 0, true).front, `話|<b>話</b>はいい${rb('一', 'ひと')}つ${rb('雨', 'あめ')}だ。|<b>話</b>はいい${rb('一', 'ひと')}つ${rb('雨', 'あめ')}だ。`);
+  // kanji of mature words lose their readings
+  assert.equal(renderCard(nt, f, 0, true, ['大雨']).front, `話|<b>話</b>はいい${rb('一', 'ひと')}つ雨だ。|<b>話</b>はいい${rb('一', 'ひと')}つ雨だ。`);
+  assert.equal(questionWord(nt, f, 0), '話');
 });
 
 test('format récent : index des médias en protobuf et collation unicase', () => {

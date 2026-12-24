@@ -1,28 +1,30 @@
+// A language's exercises: its Anki decks (spaced repetition) and, for Japanese, the JLPT grammar tests.
 import * as DocumentPicker from 'expo-document-picker';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BigButton, Icon } from '../../components/ui';
-import { raised, themed, usePalette } from '../../lib/theme';
-import { LEVELS } from '../../courses/japanese/index';
-import { useProgress } from '../../lib/progress';
-import { deckCounts } from '../../kanji/anki';
-import { readPicked } from '../../kanji/media';
-import { db, importApkg, newLeft, reviewLeft, toQueue, type CardRow, type Deck } from '../../kanji/store';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BigButton, Icon } from './ui';
+import { raised, themed, usePalette } from '../lib/theme';
+import { useCourses } from '../lib/course-store';
+import { useProgress } from '../lib/progress';
+import { deckCounts } from '../kanji/anki';
+import { readPicked } from '../kanji/media';
+import { db, deckLang, importApkg, newLeft, reviewLeft, toQueue, type CardRow, type Deck } from '../kanji/store';
 
 type DeckSummary = Deck & { newCount: number; learn: number; review: number };
 
-export default function KanjiTab() {
+export function DeckList({ lang }: { lang: string }) {
   const p = usePalette();
   const s = useStyles();
   const [decks, setDecks] = useState<DeckSummary[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const pr = useProgress();
+  const tested = useCourses().filter((c) => c.language === lang && c.tests);
 
   const load = useCallback(async () => {
     const d = await db();
-    const all = await d.getAllAsync<Deck>('SELECT * FROM decks ORDER BY name');
+    const all = (await d.getAllAsync<Deck>('SELECT * FROM decks ORDER BY name')).filter((x) => deckLang(x) === lang);
     const now = Date.now();
     const out: DeckSummary[] = [];
     for (const deck of all) {
@@ -30,7 +32,7 @@ export default function KanjiTab() {
       out.push({ ...deck, ...deckCounts(cards.map(toQueue), now, newLeft(deck, now), reviewLeft(deck, now)) });
     }
     setDecks(out);
-  }, []);
+  }, [lang]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -40,7 +42,7 @@ export default function KanjiTab() {
     setBusy(true);
     setMessage(null);
     try {
-      const r = await importApkg(await readPicked(res.assets[0]), setMessage);
+      const r = await importApkg(await readPicked(res.assets[0]), lang, setMessage);
       setMessage(`Imported ${r.cards} cards, ${r.decks} deck(s), ${r.media} media files.`);
       await load();
     } catch (e) {
@@ -51,7 +53,7 @@ export default function KanjiTab() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+    <View style={{ gap: 16 }}>
       {decks?.length === 0 && (
         <Text style={s.empty}>
           No decks yet. In Anki, choose Export → “Anki Deck Package (.apkg)”, tick “Include scheduling information”
@@ -76,19 +78,26 @@ export default function KanjiTab() {
       {busy ? <ActivityIndicator size="large" color={p.accent} accessibilityLabel="Importing" /> : <BigButton title="Import an Anki deck (.apkg)" color={p.accent} variant="plain" onPress={pick} />}
       {message && <Text style={s.message}>{message}</Text>}
 
-      <Text style={s.section}>JLPT grammar tests</Text>
-      <Text style={s.empty}>20 questions drawn at random from each level: new sentences and options every time.</Text>
-      <View style={s.levels}>
-        {LEVELS.map(({ level }) => (
-          <Pressable key={level} onPress={() => router.push({ pathname: '/jlpt/[level]', params: { level } })}
-            accessibilityRole="button" accessibilityLabel={`JLPT ${level} test${pr.jlpt[level] ? `, best ${pr.jlpt[level]}%` : ''}`}
-            style={({ pressed }) => [s.level, pressed && { opacity: 0.8 }]}>
-            <Text style={[s.name, { color: p.accent }]}>{level}</Text>
-            <Text style={s.best}>{pr.jlpt[level] !== undefined ? `Best ${pr.jlpt[level]}%` : 'Start'}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </ScrollView>
+      {tested.map((c) => (
+        <View key={c.id} style={{ gap: 16 }}>
+          <Text style={s.section}>{c.tests!.title}</Text>
+          <Text style={s.empty}>20 questions drawn at random from each level: new sentences and options every time.</Text>
+          <View style={s.levels}>
+            {c.tests!.levels.map(({ level }) => {
+              const best = pr.jlpt[`${c.id}/${level}`];
+              return (
+                <Pressable key={level} onPress={() => router.push({ pathname: '/test/[course]', params: { course: c.id, level } })}
+                  accessibilityRole="button" accessibilityLabel={`${level} test${best !== undefined ? `, best ${best}%` : ''}`}
+                  style={({ pressed }) => [s.level, pressed && { opacity: 0.8 }]}>
+                  <Text style={[s.name, { color: p.accent }]}>{level}</Text>
+                  <Text style={s.best}>{best !== undefined ? `Best ${best}%` : 'Start'}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }
 

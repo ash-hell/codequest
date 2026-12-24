@@ -8,6 +8,7 @@ export default {
   icon: 'phone-portrait',
   color: '#FF2D55',
   order: 9,
+  category: 'other',
   units: [
     {
       id: 'ux-u1',

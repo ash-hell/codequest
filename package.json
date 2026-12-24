@@ -42,6 +42,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "node --test --test-force-exit \"src/**/*.test.ts\"",
+    "modules": "node scripts/export-modules.mjs",
     "lint": "expo lint"
   },
   "private": true
